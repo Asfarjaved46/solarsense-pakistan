@@ -118,6 +118,14 @@ def test_cities_in_same_grid_cell_fail():
         validate_frame(pd.concat([a, b], ignore_index=True))
 
 
+def test_cities_sharing_only_sunlight_pass():
+    a = make_raw("Larkana", days=50)
+    b = make_raw("Sukkur", days=50, seed=1)
+    b["ALLSKY_SFC_SW_DWN"] = a["ALLSKY_SFC_SW_DWN"]  # same ~1 deg solar cell, other weather
+    _, report = validate_frame(pd.concat([a, b], ignore_index=True))
+    assert report.passed
+
+
 @requires_fixtures
 def test_real_fixtures_pass_validation():
     pytest.importorskip("pyarrow")

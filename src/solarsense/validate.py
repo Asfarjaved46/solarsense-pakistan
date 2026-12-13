@@ -212,9 +212,14 @@ def check_duplicates(df: pd.DataFrame) -> list[str]:
 
 
 def check_duplicate_locations(df: pd.DataFrame) -> list[str]:
-    """Two cities with identical series sit in the same NASA grid cell (~50 km),
-    which would silently double-count one location."""
-    signature = df.groupby("city")["ALLSKY_SFC_SW_DWN"].apply(lambda s: hash(tuple(s.round(3))))
+    """Two cities whose every variable matches sit in the same NASA weather grid
+    cell (~50 km), which would silently double-count one location.
+
+    Irradiance alone is not enough: NASA's solar data uses a coarser ~1 degree
+    grid, so nearby cities can share sunlight values while their weather differs.
+    """
+    rounded = df.set_index("city")[POWER_PARAMETERS].round(3)
+    signature = rounded.groupby(level="city").apply(lambda g: hash(tuple(map(tuple, g.to_numpy()))))
     failures = []
     for _, cities in signature.groupby(signature):
         if len(cities) > 1:

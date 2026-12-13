@@ -49,6 +49,8 @@ Validation (`validate.py`) found and handled the following:
 | Longer gaps | none | Rule in place: gaps > 3 days are dropped, never invented |
 | Out-of-range values | none | Checked against physical limits (e.g. irradiance 0–12 kWh/m²/day) |
 | Two cities in one grid cell | Islamabad and Rawalpindi returned identical data on 100% of days (NASA's grid cells are ~50 km; the cities are ~10 km apart). Caught by the DeepChecks duplicate check | Rawalpindi replaced with Jacobabad; validate.py now fails if any two cities share a cell |
+| Shared sunlight values | Three nearby pairs (Larkana–Sukkur, Abbottabad–Muzaffarabad, Islamabad–Mirpur) have identical irradiance but different weather: NASA's solar data is on a coarser ~1° grid than its weather data (~0.5°) | Kept (their weather differs); noted as a limitation, since such pairs look alike to the irradiance models |
+| Extreme rainfall | One day of 517.6 mm | Real monsoon extreme (Pakistan's record is ~620 mm), so the precipitation limit is 0–1000 mm |
 | Duplicate or future dates | none | Checked; any occurrence stops the pipeline |
 
 **The clearness-index gap.** NASA only publishes `ALLSKY_KT` from 2001

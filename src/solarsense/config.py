@@ -60,7 +60,7 @@ VALID_RANGES: dict[str, tuple[float, float]] = {
     "T2M": (-50.0, 55.0),
     "T2M_MAX": (-45.0, 60.0),
     "RH2M": (0.0, 100.0),
-    "PRECTOTCORR": (0.0, 500.0),
+    "PRECTOTCORR": (0.0, 1000.0),  # Pakistan's record day is ~620 mm (Islamabad, 2001)
     "WS10M": (0.0, 60.0),
     "PS": (40.0, 110.0),  # Skardu/Gilgit sit near 70-80 kPa
     "CLOUD_AMT": (0.0, 100.0),
