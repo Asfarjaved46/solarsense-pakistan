@@ -1,7 +1,7 @@
 # Core data stack
 pandas>=2.2,<3
 numpy>=1.26,<2.0  # deepchecks is not yet reliable on numpy 2
-pyarrow>=15
+pyarrow>=15,<20  # pyarrow 20+ does not load with numpy 1.x
 requests>=2.31
 
 # Orchestration (Member A)
@@ -12,7 +12,7 @@ deepchecks>=0.18,<0.20
 setuptools<81  # deepchecks still imports pkg_resources
 
 # Models (Members B and C)
-scikit-learn>=1.4
+scikit-learn>=1.4,<1.6  # deepchecks 0.19 uses scorers removed in 1.6+
 lightgbm>=4.0
 joblib>=1.3
 
