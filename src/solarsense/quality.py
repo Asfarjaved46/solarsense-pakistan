@@ -1,7 +1,8 @@
 """Stage 11 (Member A): DeepChecks suites for data integrity and drift.
 
 Two suites:
-  * integrity - on the raw data (with -999 turned into real nulls): duplicates,
+  * integrity - on the raw data (with -999 turned into real nulls and the
+    pre-2001 clearness index derived, as validate.py does): duplicates,
     mixed null types, constant columns and the share of nulls. These BLOCK:
     a failure stops CI and the Prefect flow.
   * drift - training years vs test years, per parameter. This REPORTS how much
@@ -28,7 +29,7 @@ from solarsense.config import (
     RAW_DIR,
     REPORTS_DIR,
 )
-from solarsense.validate import load_raw, replace_fill_values
+from solarsense.validate import derive_clearness_index, load_raw, replace_fill_values
 
 DEEPCHECKS_DIR = REPORTS_DIR / "deepchecks"
 
@@ -38,6 +39,7 @@ TEST_YEARS = range(2023, 2026)
 
 DRIFT_NOTICE_SCORE = 0.2  # reported as "noticeable drift" in the write-up
 DRIFT_BLOCK_SCORE = 0.5  # above this the data is treated as broken
+REPORT_SAMPLE_ROWS = 50_000  # the full built-in suite is slow on 460k rows
 
 
 def _dataset(df: pd.DataFrame):
@@ -72,14 +74,16 @@ def run_integrity(raw: pd.DataFrame, out_dir: Path | None = DEEPCHECKS_DIR) -> l
     from deepchecks.tabular.suites import data_integrity
 
     raw, _ = replace_fill_values(raw)  # -999 -> null, so nulls are counted honestly
-    dataset = _dataset(raw)
-    gate = integrity_suite().run(dataset)
+    raw = raw.assign(date=pd.to_datetime(raw["date"]))
+    raw, _ = derive_clearness_index(raw)  # NASA has no ALLSKY_KT before 2001
+    gate = integrity_suite().run(_dataset(raw))
 
     if out_dir:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         gate.save_as_html(str(out_dir / "integrity_gate.html"))
-        data_integrity().run(dataset).save_as_html(str(out_dir / "integrity_full.html"))
+        sample = raw.sample(min(len(raw), REPORT_SAMPLE_ROWS), random_state=42)
+        data_integrity().run(_dataset(sample)).save_as_html(str(out_dir / "integrity_full.html"))
 
     return [result.get_header() for result in gate.get_not_passed_checks()]
 
