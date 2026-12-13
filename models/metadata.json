@@ -1,0 +1,30 @@
+{
+  "regression": {
+    "current": 1,
+    "versions": [
+      {
+        "version": 1,
+        "file": "regression_v1.joblib",
+        "saved_at": "2026-12-13T20:00:46+00:00",
+        "metrics": {
+          "model": "lightgbm",
+          "params": "{\"learning_rate\": 0.05, \"num_leaves\": 31, \"n_estimators\": 1000}",
+          "train_rmse": 0.7378,
+          "train_mae": 0.5006,
+          "train_r2": 0.8078,
+          "val_rmse": 0.8658,
+          "val_mae": 0.5905,
+          "val_r2": 0.7562,
+          "test_rmse": 0.8805,
+          "test_mae": 0.5927,
+          "test_r2": 0.7178,
+          "persistence_val_rmse": 1.0459,
+          "climatology_val_rmse": 1.0461,
+          "skill_vs_persistence": 0.1722,
+          "trained_at": "2026-12-13T20:00:46+00:00"
+        }
+      }
+    ],
+    "rejected": []
+  }
+}
