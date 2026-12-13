@@ -137,6 +137,15 @@ pass it any DataFrame containing `FEATURE_COLUMNS`; extra columns are ignored.
 **Generation helper** (`solarsense.energy`): `irradiance_to_kwh(irradiance, kwp)`
 = irradiance × kWp × 0.78, and its inverse `kwp_for_daily_kwh(daily_kwh, irradiance)`.
 
+**For D: model files are not in git.** `models/*.joblib` is git-ignored, and
+only `models/metadata.json` is committed. Before the API can start, the
+Docker build or deploy step must create the model with
+`python -m solarsense.train_regression --save`. That needs the clean data
+(`python -m solarsense.ingest` then `python -m solarsense.validate`) and takes
+about 4 minutes. Otherwise, mount a `models/` folder from a training run and
+point `SOLARSENSE_MODELS_DIR` at it. `load_latest` raises a clear
+`FileNotFoundError` if the model file is missing.
+
 ## Repository layout
 
 ```
@@ -163,5 +172,8 @@ reports/                   data-quality JSON, DeepChecks HTML, metrics
 ## Workflow
 
 Work on a branch, open a pull request into `main`, and get one review before
-merging. CI (Member D) runs ruff, pytest, `validate.py` on the fixtures and the
-DeepChecks suites on every pull request.
+merging. CI (Member D) runs ruff, pytest, `validate.py` on the fixtures, the
+DeepChecks suites and a smoke training run on every pull request. The smoke
+run is `python -m solarsense.train_regression --smoke`: it trains every
+regression model on the fixtures in seconds, writes nothing, and exits non-zero
+on failure.
