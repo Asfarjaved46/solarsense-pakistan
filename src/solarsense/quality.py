@@ -90,7 +90,7 @@ def run_integrity(raw: pd.DataFrame, out_dir: Path | None = DEEPCHECKS_DIR) -> l
         out_dir.mkdir(parents=True, exist_ok=True)
         _save_html(gate, out_dir / "integrity_gate.html")
         sample = raw.sample(min(len(raw), REPORT_SAMPLE_ROWS), random_state=42)
-        data_integrity().run(_dataset(sample)).save_as_html(str(out_dir / "integrity_full.html"))
+        _save_html(data_integrity().run(_dataset(sample)), out_dir / "integrity_full.html")
 
     return [result.get_header() for result in gate.get_not_passed_checks()]
 
