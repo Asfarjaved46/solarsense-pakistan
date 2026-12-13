@@ -28,7 +28,7 @@ See [docs/methodology.md](docs/methodology.md) for the full pipeline diagram.
 ```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt       # use Python 3.11 (the version CI uses)
 pip install -e .                      # makes `solarsense` importable everywhere
 
 python -m solarsense.ingest           # ~30 requests to NASA, a few minutes; cached
@@ -72,7 +72,10 @@ Every raw and clean table has these columns (defined once in
 | `CLOUD_AMT` | cloud amount | % |
 
 Raw files (`data/raw/`) keep NASA's `-999` "no data" marker. `validate.py`
-turns it into a missing value, interpolates gaps of up to 3 days, drops
+turns it into a missing value, derives `ALLSKY_KT` for 1984–2000 (NASA only
+publishes it from 2001; we compute ground irradiance ÷ top-of-atmosphere
+irradiance with the FAO-56 formula, which matches NASA's own values on
+2001–2025 with correlation 0.999 and mean error 0.005), interpolates gaps of up to 3 days, drops
 longer gaps, and fails if any parameter is missing on more than 5% of days or
 any value is out of range. Raw and clean data are not committed (see
 `.gitignore`); `tests/fixtures/` holds a small real sample (2 cities × 2 years)

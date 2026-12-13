@@ -9,6 +9,7 @@ import pytest
 from solarsense.config import POWER_PARAMETERS, RAW_COLUMNS, VALID_RANGES
 from solarsense.validate import (
     DataValidationError,
+    extraterrestrial_radiation,
     gap_lengths,
     load_raw,
     validate_frame,
@@ -20,6 +21,20 @@ from conftest import fixture_files, make_raw, requires_fixtures
 def test_gap_lengths():
     missing = pd.Series([False, True, True, False, True])
     assert gap_lengths(missing).tolist() == [0, 2, 2, 0, 1]
+
+
+def test_extraterrestrial_radiation_matches_fao56_example():
+    # FAO-56 Example 8: 20 deg S on 3 September (day 246) -> Ra = 32.2 MJ/m^2/day
+    assert extraterrestrial_radiation(-20.0, 246) == pytest.approx(32.2 / 3.6, rel=0.005)
+
+
+def test_missing_clearness_index_is_derived(raw):
+    raw["ALLSKY_KT"] = -999.0  # like NASA before 2001
+    clean, report = validate_frame(raw)
+    assert report.kt_missing_before_derivation == 1.0
+    assert report.kt_values_derived == len(raw)
+    assert clean["ALLSKY_KT"].between(0, 1).all()
+    assert report.missing_share["ALLSKY_KT"] == 0.0
 
 
 def test_clean_data_passes(raw):
