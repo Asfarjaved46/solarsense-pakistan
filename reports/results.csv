@@ -1,0 +1,13 @@
+task,model,params,split,rmse,mae,r2,n_rows,fit_seconds,chosen,run_at
+regression,persistence,{},train,0.9922,0.617,0.6524,382620,0.0,False,2026-12-13T20:00:43+00:00
+regression,persistence,{},validation,1.0459,0.6683,0.6442,43830,0.0,False,2026-12-13T20:00:43+00:00
+regression,persistence,{},test,1.0378,0.663,0.608,32880,0.0,False,2026-12-13T20:00:43+00:00
+regression,climatology,"{""window"": 7}",train,0.9096,0.6371,0.7079,382620,0.2,False,2026-12-13T20:00:43+00:00
+regression,climatology,"{""window"": 7}",validation,1.0461,0.7391,0.6441,43830,0.2,False,2026-12-13T20:00:43+00:00
+regression,climatology,"{""window"": 7}",test,1.0876,0.7567,0.5694,32880,0.2,False,2026-12-13T20:00:43+00:00
+regression,ridge,"{""alpha"": 10.0}",train,0.8275,0.5637,0.7582,382620,0.5,False,2026-12-13T20:00:43+00:00
+regression,ridge,"{""alpha"": 10.0}",validation,0.887,0.6223,0.7441,43830,0.5,False,2026-12-13T20:00:43+00:00
+regression,ridge,"{""alpha"": 10.0}",test,0.8927,0.622,0.7099,32880,0.5,False,2026-12-13T20:00:43+00:00
+regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",train,0.7378,0.5006,0.8078,382620,16.1,True,2026-12-13T20:00:43+00:00
+regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",validation,0.8658,0.5905,0.7562,43830,16.1,True,2026-12-13T20:00:43+00:00
+regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",test,0.8805,0.5927,0.7178,32880,16.1,True,2026-12-13T20:00:43+00:00
