@@ -34,6 +34,8 @@ pip install -e .                      # makes `solarsense` importable everywhere
 python -m solarsense.ingest           # ~30 requests to NASA, a few minutes; cached
 python -m solarsense.validate         # -> data/clean/clean.parquet + reports/data_quality.json
 python -m solarsense.quality          # DeepChecks HTML reports -> reports/deepchecks/
+python -m solarsense.features        # -> data/features/features.parquet
+python -m solarsense.train_regression --save   # experiments, plots, best model -> models/
 pytest -q
 ```
 
@@ -103,6 +105,38 @@ Each `train` receives both the features table and the clean daily table and
 uses whichever it needs. Model names in the registry: `regression`,
 `classifier`, `clustering`.
 
+### What Member B provides to C and D
+
+**Feature table** (`solarsense.features`, file `data/features/features.parquet`).
+One row per city per day; the row for `date` uses only data up to `date`, and
+`target` is irradiance on `target_date` (= `date` + 1 day).
+
+| Name | What it is |
+|---|---|
+| `ID_COLUMNS` | `date`, `target_date`, `city`, `province` |
+| `FEATURE_COLUMNS` | 30 model inputs: lags 1/2/3/7 of irradiance, clearness index, cloud, humidity, temperature (`lag1` = the value on `date`, i.e. 1 day before the target); 7- and 30-day rolling means of irradiance (`ghi_roll*`) and cloud (`cloud_roll*`); `month`, `doy_sin`, `doy_cos` and `toa_irradiance` of the target day; `latitude`, `longitude` |
+| `TARGET` | `"target"`: next-day `ALLSKY_SFC_SW_DWN`, kWh/m²/day |
+| `split_by_time(df)` | `{"train": 1984–2018, "validation": 2019–2022, "test": 2023–2025}` by `target_date`. **C must use this, so all models see the same years.** |
+| `features_for_prediction(history)` | feature row for tomorrow from ≥ 30 consecutive days of clean daily data per city (for the API) |
+
+**Registry** (`solarsense.registry`, files `models/<name>_v<N>.joblib` +
+`models/metadata.json`; override the folder with `SOLARSENSE_MODELS_DIR`).
+`save_if_better` decides on one validation metric per model, so the
+`metrics` dict must contain it:
+
+| Model name | Metric key | Better is |
+|---|---|---|
+| `regression` | `val_rmse` | lower |
+| `classifier` | `val_f1` | higher |
+| `clustering` | `silhouette` | higher |
+
+Also: `load_latest(name)`, `model_info()` (for `/model-info`),
+`current_version(name)`. A saved regression model is a scikit-learn Pipeline:
+pass it any DataFrame containing `FEATURE_COLUMNS`; extra columns are ignored.
+
+**Generation helper** (`solarsense.energy`): `irradiance_to_kwh(irradiance, kwp)`
+= irradiance × kWp × 0.78, and its inverse `kwp_for_daily_kwh(daily_kwh, irradiance)`.
+
 ## Repository layout
 
 ```
@@ -113,7 +147,13 @@ src/solarsense/            the Python package
   validate.py              cleaning + checks (A)
   quality.py               DeepChecks integrity + drift suites (A)
   notify.py                Discord alerts, optional imports (A)
+  features.py              shared features + time split (B)
+  train_regression.py      irradiance forecast: baselines, Ridge, LightGBM (B)
+  regression_analysis.py   plots and error tables for the report (B)
+  registry.py              model versioning, save-if-better (B)
+  energy.py                irradiance -> kWh helper (B)
 flows/retrain.py           Prefect flow (A)
+models/metadata.json       registry: versions and metrics (B; .joblib files not committed)
 scripts/make_fixtures.py   cuts the test sample from raw data (A)
 tests/                     pytest suites
 docs/methodology.md        pipeline diagram

@@ -1,0 +1,5 @@
+model,train,validation,test,gap_val_minus_train
+persistence,0.9922,1.0459,1.0378,0.0537
+climatology,0.9096,1.0461,1.0876,0.1364
+ridge,0.8275,0.887,0.8927,0.0595
+lightgbm,0.7378,0.8658,0.8805,0.128
