@@ -10,6 +10,7 @@ prefect>=3.0,<4
 # ML testing (Member A writes the suites, D runs them in CI)
 deepchecks>=0.18,<0.20
 setuptools<81  # deepchecks still imports pkg_resources
+plotly<6  # deepchecks 0.19 HTML reports need plotly 5
 
 # Models (Members B and C)
 scikit-learn>=1.4,<1.6  # deepchecks 0.19 uses scorers removed in 1.6+
