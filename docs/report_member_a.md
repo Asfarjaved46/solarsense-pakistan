@@ -25,7 +25,7 @@ Earth. We query the daily point endpoint with the renewable-energy community
 
 **Locations.** 30 cities chosen to cover every province plus Islamabad,
 Gilgit-Baltistan and AJK, and every climate Pakistan has: the coast (Karachi,
-Gwadar), the hot plains (Multan, Sibi, Bahawalpur), the desert west
+Gwadar), the hot plains (Jacobabad, Sibi, Multan), the desert west
 (Nokkundi, Turbat), the monsoon-heavy north-east (Sialkot, Mirpur), and the
 mountains (Gilgit, Skardu, Chitral).
 
@@ -48,6 +48,7 @@ Validation (`validate.py`) found and handled the following:
 | Missing irradiance days | 56 values (0.01%) | Short gaps (≤ 3 days) filled by linear interpolation |
 | Longer gaps | none | Rule in place: gaps > 3 days are dropped, never invented |
 | Out-of-range values | none | Checked against physical limits (e.g. irradiance 0–12 kWh/m²/day) |
+| Two cities in one grid cell | Islamabad and Rawalpindi returned identical data on 100% of days (NASA's grid cells are ~50 km; the cities are ~10 km apart). Caught by the DeepChecks duplicate check | Rawalpindi replaced with Jacobabad; validate.py now fails if any two cities share a cell |
 | Duplicate or future dates | none | Checked; any occurrence stops the pipeline |
 
 **The clearness-index gap.** NASA only publishes `ALLSKY_KT` from 2001

@@ -211,6 +211,18 @@ def check_duplicates(df: pd.DataFrame) -> list[str]:
     return [f"{dupes} duplicate (city, date) rows"] if dupes else []
 
 
+def check_duplicate_locations(df: pd.DataFrame) -> list[str]:
+    """Two cities with identical series sit in the same NASA grid cell (~50 km),
+    which would silently double-count one location."""
+    signature = df.groupby("city")["ALLSKY_SFC_SW_DWN"].apply(lambda s: hash(tuple(s.round(3))))
+    failures = []
+    for _, cities in signature.groupby(signature):
+        if len(cities) > 1:
+            names = sorted(cities.index)
+            failures.append(f"{' and '.join(names)} have identical data (same NASA grid cell)")
+    return failures
+
+
 def check_future_dates(df: pd.DataFrame, today: pd.Timestamp | None = None) -> list[str]:
     today = (today or pd.Timestamp.today()).normalize()
     future = int((df["date"] > today).sum())
@@ -249,6 +261,7 @@ def validate_frame(
 
     df, report.values_interpolated, report.rows_dropped_long_gaps = fill_short_gaps(df)
     report.failures += check_ranges(df)
+    report.failures += check_duplicate_locations(df)
 
     df = df.sort_values(["city", "date"]).reset_index(drop=True)
     report.rows_out = len(df)

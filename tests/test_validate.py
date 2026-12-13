@@ -111,6 +111,13 @@ def test_cities_are_cleaned_independently():
     assert (clean.groupby("city").size() == 100).all()
 
 
+def test_cities_in_same_grid_cell_fail():
+    a = make_raw("Islamabad", days=50)
+    b = a.assign(city="Rawalpindi")  # NASA returns the same cell for both
+    with pytest.raises(DataValidationError, match="Islamabad and Rawalpindi have identical"):
+        validate_frame(pd.concat([a, b], ignore_index=True))
+
+
 @requires_fixtures
 def test_real_fixtures_pass_validation():
     pytest.importorskip("pyarrow")
