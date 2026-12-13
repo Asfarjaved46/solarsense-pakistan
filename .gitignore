@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+
+# Data: downloaded and derived files are rebuilt by the pipeline
+data/raw/*
+data/clean/*
+data/features/
+!data/raw/.gitkeep
+!data/clean/.gitkeep
+*.tmp
+
+# Generated reports (CI uploads these as artefacts)
+reports/deepchecks/
+reports/*.json
+
+# Model files are produced by training (registry metadata is tracked by B)
+models/*.joblib
+
+# Prefect local state
+.prefect/
