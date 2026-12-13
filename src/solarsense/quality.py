@@ -42,6 +42,13 @@ DRIFT_BLOCK_SCORE = 0.5  # above this the data is treated as broken
 REPORT_SAMPLE_ROWS = 50_000  # the full built-in suite is slow on 460k rows
 
 
+def _save_html(result, path: Path) -> None:
+    """DeepChecks writes 'name (1).html' if the file exists; overwrite instead."""
+    path = Path(path)
+    path.unlink(missing_ok=True)
+    result.save_as_html(str(path))
+
+
 def _dataset(df: pd.DataFrame):
     from deepchecks.tabular import Dataset
 
@@ -81,7 +88,7 @@ def run_integrity(raw: pd.DataFrame, out_dir: Path | None = DEEPCHECKS_DIR) -> l
     if out_dir:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        gate.save_as_html(str(out_dir / "integrity_gate.html"))
+        _save_html(gate, out_dir / "integrity_gate.html")
         sample = raw.sample(min(len(raw), REPORT_SAMPLE_ROWS), random_state=42)
         data_integrity().run(_dataset(sample)).save_as_html(str(out_dir / "integrity_full.html"))
 
@@ -107,7 +114,7 @@ def run_drift(
     result = check.run(train_dataset=_dataset(train), test_dataset=_dataset(test))
     if out_dir:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
-        result.save_as_html(str(Path(out_dir) / "drift.html"))
+        _save_html(result, Path(out_dir) / "drift.html")
     return {feature: float(info["Drift score"]) for feature, info in result.value.items()}
 
 
