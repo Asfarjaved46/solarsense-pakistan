@@ -1,0 +1,29 @@
+# Keep the build context small: only api/, src/, models/ and two data files
+# are copied into the image (see Dockerfile).
+.git
+.github
+.venv*
+venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.prefect
+
+# data: everything except the city list and the serving history
+data/raw
+data/clean
+data/features
+
+# training, analysis and docs are not needed to serve predictions
+reports
+docs
+notebooks
+tests
+flows
+scripts
+*.md
+!README.md
+
+# models: only the files the registry needs
+models/*.tmp

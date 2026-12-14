@@ -15,7 +15,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "tests"]
+pythonpath = [".", "src", "tests"]
 addopts = "-ra"
 
 [tool.ruff]

@@ -168,6 +168,38 @@ That needs the clean data (`python -m solarsense.ingest` then
 - **`size_system(monthly_kwh, city, roof_m2, needs_backup=False)`** (`solarsense.sizing`):
   returns `{"city", "zone", "kwp", "uncapped_kwp", "roof_capped", "panels", "panel_wp", "expected_monthly_kwh", "battery_recommended", "battery_kwh", "battery_reason", "city_mean_ghi", "city_low_sun_share"}`. Works even without `.joblib` files via `city_stats.json`.
 
+## API (Member D)
+
+```bash
+python flows/retrain.py               # train the models first (or the API refuses to start)
+python scripts/make_serving_history.py
+uvicorn api.main:app --reload         # http://127.0.0.1:8000/docs
+```
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `GET /health` | none | status, model versions, data date |
+| `GET /model-info` | none | versions, training date, metrics |
+| `POST /forecast/irradiance` | `{"city": "Lahore", "kwp": 5}` (+ optional `history`: 30+ days) | tomorrow's irradiance (kWh/m²) and generation (kWh) |
+| `POST /forecast/low-sun` | same | low-sun probability and yes/no warning |
+| `GET /zones`, `GET /zones/{city}` | city | solar-climate zone and profile |
+| `POST /size-system` | `{"city", "monthly_kwh", "roof_m2", "needs_backup"}` | kWp, panels, battery advice |
+| `POST /size-system/upload` | CSV of monthly bills (`kwh` column) + form fields | same, from the bills |
+
+**Docker**
+
+```bash
+docker build -t solarsense-api .            # needs trained models in models/
+docker run -p 8000:8000 solarsense-api
+docker compose up --build                   # API + Prefect UI (4200) + Postgres
+```
+
+**CI/CD** (`.github/workflows/ci.yml`): every pull request runs lint, data
+validation, all tests and smoke training. Every merge to `main` also retrains
+on the real data, builds and tests the image, pushes it to
+`ghcr.io/asfarjaved46/solarsense-pakistan` and deploys it to Render when the
+`RENDER_DEPLOY_HOOK_URL` secret is set. Architecture: `docs/architecture.md`.
+
 ## Repository layout
 
 ```
@@ -191,6 +223,12 @@ src/solarsense/            the Python package
   sizing.py                household kWp, panels and battery sizing (C)
   city_stats.json          30-city solar-climate summary for offline sizing (C)
 flows/retrain.py           Prefect flow (A)
+api/                       FastAPI app: main.py, schemas.py, service.py (D)
+data/serving/              latest 60 days per city, bundled with the API (D)
+Dockerfile, .dockerignore  multi-stage API image (D); Dockerfile.naive = size baseline
+docker-compose.yml         API + Prefect server + Postgres (D)
+.github/workflows/ci.yml   CI/CD (D)
+requirements-api.txt       runtime packages for the container (D)
 models/metadata.json       registry: versions and metrics (B; .joblib files not committed)
 scripts/make_fixtures.py   cuts the test sample from raw data (A)
 tests/                     pytest suites

@@ -1,0 +1,248 @@
+# SolarSense Pakistan CI/CD (Member D)
+#
+#   pull request -> test:   lint, data validation, unit + ML + API tests
+#                           (incl. DeepChecks), smoke training on fixtures
+#                   image:  smoke models -> docker build -> run it and call the API
+#   push to main -> test, then release:
+#                           real NASA data -> Prefect flow (validate, DeepChecks
+#                           gate, train, save if better) -> drift gate ->
+#                           build image -> run it and call the API ->
+#                           push to GitHub Container Registry -> deploy (Render)
+#
+# Any failing step stops the job, so a model that fails a test or a DeepChecks
+# check is never packaged or deployed.
+#
+# Optional repository secrets (Settings -> Secrets and variables -> Actions):
+#   DISCORD_WEBHOOK_URL     Prefect success/failure alerts from the release run
+#   RENDER_DEPLOY_HOOK_URL  Render deploy hook; without it the deploy step is skipped
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      measure_naive_image:
+        description: "Also build Dockerfile.naive to record the 'before optimising' size"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+  MPLBACKEND: Agg
+  PYTHONUTF8: "1"
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install
+        run: |
+          .github/scripts/step.sh "pip install" pip install -r requirements.txt
+          .github/scripts/step.sh "pip install -e" pip install -e .
+
+      - name: Lint (ruff)
+        run: .github/scripts/step.sh "ruff" ruff check .
+
+      - name: Validate the fixture data
+        run: >
+          .github/scripts/step.sh "validate fixtures" python -m solarsense.validate tests/fixtures
+          --check-only --report reports/ci_fixture_quality.json
+
+      - name: Unit, ML, DeepChecks and API tests
+        run: .github/scripts/step.sh "pytest" pytest -q -rfE --junitxml=reports/junit.xml
+
+      - name: Smoke training on fixtures
+        run: |
+          .github/scripts/step.sh "smoke regression" python -m solarsense.train_regression --smoke
+          .github/scripts/step.sh "smoke classifier" python -m solarsense.train_classifier --smoke
+          .github/scripts/step.sh "smoke clustering" python -m solarsense.train_clustering --smoke
+
+      - name: Upload test and DeepChecks reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            reports/junit.xml
+            reports/ci_fixture_quality.json
+            reports/deepchecks/
+          if-no-files-found: ignore
+
+  image:
+    name: build and test the image
+    needs: test
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install
+        run: |
+          .github/scripts/step.sh "pip install" pip install -r requirements.txt
+          .github/scripts/step.sh "pip install -e" pip install -e .
+
+      - name: Smoke models (fixtures only)
+        run: .github/scripts/step.sh "smoke models" python scripts/smoke_models.py
+
+      - name: Build the image
+        run: |
+          start=$(date +%s)
+          .github/scripts/step.sh "docker build" docker build -t solarsense-api:pr .
+          size=$(( $(docker image inspect solarsense-api:pr --format '{{.Size}}') / 1000000 ))
+          echo "Image: ${size} MB, built in $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the container and call the API
+        run: |
+          docker run -d --name api -p 8000:8000 solarsense-api:pr
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 2; done
+          .github/scripts/step.sh "GET /health" curl -fsS http://localhost:8000/health
+          .github/scripts/step.sh "POST /forecast/irradiance" curl -fsS -X POST \
+            http://localhost:8000/forecast/irradiance \
+            -H 'Content-Type: application/json' -d '{"city": "Lahore", "kwp": 5}'
+          .github/scripts/step.sh "POST /size-system" curl -fsS -X POST \
+            http://localhost:8000/size-system -H 'Content-Type: application/json' \
+            -d '{"city": "Lahore", "monthly_kwh": 450, "roof_m2": 40}'
+          docker logs api | tail -n 20
+
+  release:
+    name: train, build, push, deploy
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+          echo "RELEASE_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      # NASA data changes rarely: cache it so most runs skip the 3-minute download.
+      - name: Restore NASA data cache
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: nasa-raw-v1-${{ hashFiles('data/cities.csv') }}-${{ github.run_id }}
+          restore-keys: nasa-raw-v1-${{ hashFiles('data/cities.csv') }}-
+
+      - name: Prefect flow - ingest, validate, DeepChecks gate, train, save if better
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          start=$(date +%s)
+          .github/scripts/step.sh "Prefect flow" python flows/retrain.py --strict
+          echo "TRAIN_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: DeepChecks drift gate on the full data
+        run: .github/scripts/step.sh "DeepChecks drift gate" python -m solarsense.quality
+
+      - name: Bundle the latest history for the API
+        run: |
+          python scripts/make_serving_history.py
+          python -c "from solarsense.registry import load_latest; [load_latest(n) for n in ('regression','classifier','clustering')]; print('models ok')"
+
+      - name: Image name
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Build the image
+        run: |
+          start=$(date +%s)
+          .github/scripts/step.sh "docker build" docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          echo "IMAGE_MB=$(( $(docker image inspect "$IMAGE:$TAG" --format '{{.Size}}') / 1000000 ))" >> "$GITHUB_ENV"
+
+      - name: Run the container and call the API
+        run: |
+          docker run -d --name api -p 8000:8000 "$IMAGE:$TAG"
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 2; done
+          curl -fsS http://localhost:8000/health
+          curl -fsS -X POST http://localhost:8000/forecast/irradiance \
+            -H 'Content-Type: application/json' -d '{"city": "Lahore", "kwp": 5}'
+          curl -fsS -X POST http://localhost:8000/forecast/low-sun \
+            -H 'Content-Type: application/json' -d '{"city": "Quetta"}'
+          curl -fsS http://localhost:8000/zones/Gilgit
+          curl -fsS -X POST http://localhost:8000/size-system \
+            -H 'Content-Type: application/json' \
+            -d '{"city": "Multan", "monthly_kwh": 450, "roof_m2": 40}'
+          docker logs api | tail -n 20
+          docker rm -f api
+
+      - name: Push to GitHub Container Registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
+
+      - name: Deploy to Render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL not set: skipping deploy (image is on GHCR)."
+            echo "DEPLOYED=skipped" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          img=$(python -c "import urllib.parse, os; print(urllib.parse.quote(os.environ['IMAGE'] + ':' + os.environ['TAG'], safe=''))")
+          curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}&imgURL=${img}"
+          echo "DEPLOYED=triggered" >> "$GITHUB_ENV"
+
+      - name: Measure the unoptimised image (manual runs only)
+        if: github.event_name == 'workflow_dispatch' && inputs.measure_naive_image
+        run: |
+          docker build -f Dockerfile.naive -t solarsense-api:naive .
+          echo "NAIVE_MB=$(( $(docker image inspect solarsense-api:naive --format '{{.Size}}') / 1000000 ))" >> "$GITHUB_ENV"
+
+      - name: Summary (deployment speed and image size)
+        if: always()
+        run: |
+          total=$(( $(date +%s) - ${RELEASE_START:-$(date +%s)} ))
+          {
+            echo "## SolarSense release"
+            echo "| Measure | Value |"
+            echo "|---|---|"
+            echo "| Image | \`${IMAGE}:${TAG}\` |"
+            echo "| Image size (multi-stage, slim) | ${IMAGE_MB:-?} MB |"
+            echo "| Image size (Dockerfile.naive) | ${NAIVE_MB:-not measured} MB |"
+            echo "| Prefect flow (data + training) | ${TRAIN_SECONDS:-?} s |"
+            echo "| Docker build | ${BUILD_SECONDS:-?} s |"
+            echo "| Release job total | ${total} s |"
+            echo "| Deploy | ${DEPLOYED:-not reached} |"
+          } >> "$GITHUB_STEP_SUMMARY"
