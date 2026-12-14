@@ -26,5 +26,61 @@
       }
     ],
     "rejected": []
+  },
+  "clustering": {
+    "current": 1,
+    "versions": [
+      {
+        "version": 1,
+        "file": "clustering_v1.joblib",
+        "saved_at": "2026-12-14T11:01:00+00:00",
+        "metrics": {
+          "model": "kmeans",
+          "k": 3,
+          "silhouette": 0.4047,
+          "agglomerative_silhouette": 0.3565,
+          "ari_vs_agglomerative": 0.7635,
+          "n_cities": 30,
+          "trained_at": "2026-12-14T11:01:00+00:00"
+        }
+      }
+    ],
+    "rejected": []
+  },
+  "classifier": {
+    "current": 1,
+    "versions": [
+      {
+        "version": 1,
+        "file": "classifier_v1.joblib",
+        "saved_at": "2026-12-14T11:09:42+00:00",
+        "metrics": {
+          "model": "random_forest",
+          "params": "{\"n_estimators\": 100, \"max_depth\": 20, \"min_samples_leaf\": 30}",
+          "threshold": 0.59,
+          "low_sun_ratio": 0.7,
+          "low_sun_share_train": 0.076,
+          "train_precision": 0.4219,
+          "train_recall": 0.7552,
+          "train_f1": 0.5413,
+          "train_pr_auc": 0.5699,
+          "train_accuracy": 0.9027,
+          "val_precision": 0.3747,
+          "val_recall": 0.5626,
+          "val_f1": 0.4498,
+          "val_pr_auc": 0.4076,
+          "val_accuracy": 0.8543,
+          "test_precision": 0.3615,
+          "test_recall": 0.5149,
+          "test_f1": 0.4248,
+          "test_pr_auc": 0.3788,
+          "test_accuracy": 0.8547,
+          "baseline_val_f1": 0.44,
+          "baseline_val_pr_auc": 0.3859,
+          "trained_at": "2026-12-14T11:09:41+00:00"
+        }
+      }
+    ],
+    "rejected": []
   }
 }

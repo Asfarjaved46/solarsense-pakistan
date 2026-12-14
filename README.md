@@ -36,6 +36,8 @@ python -m solarsense.validate         # -> data/clean/clean.parquet + reports/da
 python -m solarsense.quality          # DeepChecks HTML reports -> reports/deepchecks/
 python -m solarsense.features        # -> data/features/features.parquet
 python -m solarsense.train_regression --save   # experiments, plots, best model -> models/
+python -m solarsense.train_classifier --save   # low-sun classifier, plots, best -> models/
+python -m solarsense.train_clustering --save   # solar zones + city_stats.json -> models/
 pytest -q
 ```
 
@@ -98,7 +100,9 @@ solarsense.registry.load_latest(name: str) -> model
 # Member C
 solarsense.train_classifier.train(features=..., clean=...) -> tuple[model, dict]
 solarsense.train_clustering.train(features=..., clean=...) -> tuple[model, dict]
-solarsense.sizing.size_system(monthly_kwh, city, roof_m2, needs_backup) -> dict
+solarsense.train_classifier.predict_low_sun(features, model=None) -> dict | list[dict]
+solarsense.train_clustering.get_zone(city, model=None) -> dict
+solarsense.sizing.size_system(monthly_kwh, city, roof_m2, needs_backup=False) -> dict
 ```
 
 Each `train` receives both the features table and the clean daily table and
@@ -139,12 +143,30 @@ pass it any DataFrame containing `FEATURE_COLUMNS`; extra columns are ignored.
 
 **For D: model files are not in git.** `models/*.joblib` is git-ignored, and
 only `models/metadata.json` is committed. Before the API can start, the
-Docker build or deploy step must create the model with
-`python -m solarsense.train_regression --save`. That needs the clean data
-(`python -m solarsense.ingest` then `python -m solarsense.validate`) and takes
-about 4 minutes. Otherwise, mount a `models/` folder from a training run and
-point `SOLARSENSE_MODELS_DIR` at it. `load_latest` raises a clear
-`FileNotFoundError` if the model file is missing.
+Docker build or deploy step must create the models with:
+
+```bash
+python -m solarsense.train_regression --save
+python -m solarsense.train_classifier --save
+python -m solarsense.train_clustering --save
+```
+
+That needs the clean data (`python -m solarsense.ingest` then
+`python -m solarsense.validate`) and takes a few minutes. Otherwise, mount a
+`models/` folder from a training run and point `SOLARSENSE_MODELS_DIR` at it.
+`load_latest` raises a clear `FileNotFoundError` if the model file is missing.
+
+### What Member C provides to D
+
+- **`predict_low_sun(features, model=None)`** (`solarsense.train_classifier`):
+  pass the 1-row DataFrame from `features_for_prediction(history)` (or multiple
+  rows for batch); loads `load_latest("classifier")` if `model` is omitted.
+  Returns `{"probability": float, "low_sun": bool, "warning": "yes"|"no", "threshold": float, "city": str, "target_date": str}` (or a list of dicts for multi-row input).
+- **`get_zone(city, model=None)`** (`solarsense.train_clustering`): loads
+  `load_latest("clustering")` (falling back to committed `city_stats.json` if
+  no `.joblib` is built yet) and returns `{"city", "province", "zone_id", "zone", "mean_ghi", "low_sun_share", "monsoon_dip", "summer_mean_t2m", "monthly_ghi", ...}`. Raises `ValueError` for unknown cities.
+- **`size_system(monthly_kwh, city, roof_m2, needs_backup=False)`** (`solarsense.sizing`):
+  returns `{"city", "zone", "kwp", "uncapped_kwp", "roof_capped", "panels", "panel_wp", "expected_monthly_kwh", "battery_recommended", "battery_kwh", "battery_reason", "city_mean_ghi", "city_low_sun_share"}`. Works even without `.joblib` files via `city_stats.json`.
 
 ## Repository layout
 
@@ -161,6 +183,13 @@ src/solarsense/            the Python package
   regression_analysis.py   plots and error tables for the report (B)
   registry.py              model versioning, save-if-better (B)
   energy.py                irradiance -> kWh helper (B)
+  train_classifier.py      low-sun day warning: LogReg vs Random Forest (C)
+  classification_analysis.py  confusion matrices, importance, threshold plots (C)
+  train_clustering.py      solar-climate zones: K-Means + Agglomerative (C)
+  clustering_analysis.py   k-selection, zone map and monthly profiles (C)
+  model_wrappers.py        picklable ThresholdClassifier and SolarZoneModel (C)
+  sizing.py                household kWp, panels and battery sizing (C)
+  city_stats.json          30-city solar-climate summary for offline sizing (C)
 flows/retrain.py           Prefect flow (A)
 models/metadata.json       registry: versions and metrics (B; .joblib files not committed)
 scripts/make_fixtures.py   cuts the test sample from raw data (A)
@@ -174,6 +203,7 @@ reports/                   data-quality JSON, DeepChecks HTML, metrics
 Work on a branch, open a pull request into `main`, and get one review before
 merging. CI (Member D) runs ruff, pytest, `validate.py` on the fixtures, the
 DeepChecks suites and a smoke training run on every pull request. The smoke
-run is `python -m solarsense.train_regression --smoke`: it trains every
-regression model on the fixtures in seconds, writes nothing, and exits non-zero
-on failure.
+runs (`python -m solarsense.train_regression --smoke`,
+`python -m solarsense.train_classifier --smoke`, and
+`python -m solarsense.train_clustering --smoke`) train on the fixtures in
+seconds, write nothing, and exit non-zero on failure.
