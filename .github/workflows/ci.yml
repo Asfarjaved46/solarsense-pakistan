@@ -53,23 +53,25 @@ jobs:
 
       - name: Install
         run: |
-          pip install -r requirements.txt
-          pip install -e .
+          .github/scripts/step.sh "pip install" pip install -r requirements.txt
+          .github/scripts/step.sh "pip install -e" pip install -e .
 
       - name: Lint (ruff)
-        run: ruff check .
+        run: .github/scripts/step.sh "ruff" ruff check .
 
       - name: Validate the fixture data
-        run: python -m solarsense.validate tests/fixtures --check-only --report reports/ci_fixture_quality.json
+        run: >
+          .github/scripts/step.sh "validate fixtures" python -m solarsense.validate tests/fixtures
+          --check-only --report reports/ci_fixture_quality.json
 
       - name: Unit, ML, DeepChecks and API tests
-        run: pytest -q --junitxml=reports/junit.xml
+        run: .github/scripts/step.sh "pytest" pytest -q -rfE --junitxml=reports/junit.xml
 
       - name: Smoke training on fixtures
         run: |
-          python -m solarsense.train_regression --smoke
-          python -m solarsense.train_classifier --smoke
-          python -m solarsense.train_clustering --smoke
+          .github/scripts/step.sh "smoke regression" python -m solarsense.train_regression --smoke
+          .github/scripts/step.sh "smoke classifier" python -m solarsense.train_classifier --smoke
+          .github/scripts/step.sh "smoke clustering" python -m solarsense.train_clustering --smoke
 
       - name: Upload test and DeepChecks reports
         if: always()
