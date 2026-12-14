@@ -1,0 +1,128 @@
+# Report sections: Member D (API and DevOps)
+
+Draft text for the team report. Diagrams are in `docs/architecture.md`.
+Numbers marked **[from CI]** come from the summary table of the first `release`
+run on GitHub Actions (Actions tab → latest run on `main` → Summary).
+
+## System architecture
+
+SolarSense has two halves that share the `solarsense` package:
+
+- **Training pipeline**: one Prefect flow (Member A) that downloads NASA POWER
+  data, validates it, runs the DeepChecks gate, builds features and trains three
+  models (Members B and C). Models are saved through B's registry only if they
+  beat the current version.
+- **Serving**: a FastAPI service in a Docker image. At startup it loads the
+  three models and the latest 60 days of data per city; requests never touch
+  the disk or the network.
+
+GitHub Actions connects the two: every merge to `main` retrains the models on
+the real data, bakes them into a new image, tests that image, publishes it to
+GitHub Container Registry and deploys it to Render.
+
+**Endpoints** (JSON, numeric and file inputs, as the brief requires):
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `GET /health` | none | status, loaded model versions, data date |
+| `GET /model-info` | none | version, training date and metrics of every model |
+| `POST /forecast/irradiance` | JSON: city, kWp, optional 30+ days of weather | tomorrow's irradiance and kWh |
+| `POST /forecast/low-sun` | same | low-sun probability and yes/no warning |
+| `GET /zones`, `GET /zones/{city}` | city name | solar-climate zone and profile |
+| `POST /size-system` | JSON: city, monthly kWh, roof m², backup? | kWp, panels, battery advice |
+| `POST /size-system/upload` | CSV file of monthly bills + form fields | same, from the bills |
+
+**Design decisions:**
+
+- **Models load once at startup** (FastAPI lifespan). A request then costs only
+  the prediction (measured 2–110 ms per request on a laptop), and a missing or
+  broken model stops the server at boot instead of failing a user's request.
+  Startup with the real models took 2.2 s.
+- **Strict schemas.** Every request field has a type and a physical range
+  (e.g. humidity 0–100%, irradiance 0–12 kWh/m²/day). Bad input gets a 422 with
+  a readable message before any model runs.
+- **History bundled with the image.** B's features need 30 days of history.
+  Shipping the latest 60 days per city (221 KB) means a client only sends
+  `{"city": "Lahore"}`; clients with their own measurements can send them.
+- **Request logging.** One JSON line per request with endpoint, status, time
+  taken and model versions, plus an `X-Process-Time-Ms` header.
+- **Sizing statistics read once.** C's sizing reads city statistics from the
+  clustering model; the API takes them from the model already in memory instead
+  of re-reading the model file on every request.
+
+## Containerisation workflow
+
+`Dockerfile` is a **multi-stage build**:
+
+1. **builder** (`python:3.11-slim`): creates a virtual environment and installs
+   only `requirements-api.txt` (FastAPI, pandas, scikit-learn, LightGBM). Test
+   folders and caches inside the installed packages are deleted.
+2. **runtime** (`python:3.11-slim`): copies just that environment, the `api/`
+   and `src/` code, the trained `models/` and two small data files. The only
+   system package added is `libgomp1`, which LightGBM needs. It runs as a
+   non-root user and has a health check on `/health`.
+
+`.dockerignore` keeps raw data, reports, tests, notebooks and the git history
+out of the build context.
+
+**Why multi-stage shrinks the image:** pip, build tools and download caches
+stay in the builder stage, which is thrown away; the final image contains only
+what is needed to answer requests. Splitting `requirements-api.txt` from
+`requirements.txt` removes Prefect, DeepChecks, matplotlib, pyarrow and pytest,
+which the API never imports.
+
+| Image | Size |
+|---|---|
+| `Dockerfile.naive` (single stage, full `python:3.11`, all requirements) | **[from CI: run the workflow manually with "measure naive image" ticked]** |
+| `Dockerfile` (multi-stage, slim, API requirements only) | **[from CI]** |
+
+`docker-compose.yml` (bonus) runs the full system locally: the API, a Prefect
+server with its UI, and Postgres as Prefect's database.
+
+## CI/CD pipeline
+
+`.github/workflows/ci.yml` has two jobs.
+
+**`test`: on every pull request and every push to `main`**
+
+| Step | What it catches |
+|---|---|
+| `ruff check` | style errors, unused imports, likely bugs |
+| `validate.py` on the fixtures | broken data rules (ranges, gaps, duplicates) |
+| `pytest`: unit, ML, DeepChecks and API tests | wrong cleaning, models that do not beat their baselines, an F1 below C's floor, integrity failures, endpoints that return the wrong status or out-of-range predictions |
+| smoke training on the fixtures | training code that crashes before it reaches the real data |
+
+**`release`: after `test` passes on `main`**
+
+| Step | What it does |
+|---|---|
+| NASA data cache | reuses `data/raw` between runs, so the download is skipped most of the time |
+| Prefect flow (`--strict`) | validate → DeepChecks integrity gate → features → train → save if better; sends the Discord alert |
+| DeepChecks drift gate | stops the release if the data drifts severely |
+| `docker build` | builds the image with the newly trained models |
+| run container + call API | starts the real image and calls `/health`, both forecasts, a zone and sizing |
+| push to GHCR | tags `latest` and `sha-<commit>` |
+| Render deploy hook | deploys that exact `sha-` tag, if the `RENDER_DEPLOY_HOOK_URL` secret is set |
+
+**How a failed DeepChecks run stops deployment:** every step runs in order and a
+failing step ends the job. The integrity gate is a Prefect task that raises on
+failure, so the flow (and the job) fails before any image is built; the drift
+gate exits with code 1. Nothing after them (build, push, deploy) runs, so a
+model trained on bad data can never reach users.
+
+**Branch protection:** `main` only accepts changes through pull requests that
+pass the `test` job and have one review.
+
+## Deployment speed observations
+
+| Path | Time |
+|---|---|
+| Manual: clone, set up Python, install, download data, train, build, run | **[measure once by hand]** |
+| CI release job, NASA data cached | **[from CI]** |
+| of which Prefect flow (data + training) | **[from CI]** |
+| of which Docker build | **[from CI]** |
+
+What CI/CD improves: the manual path needs a prepared machine and about a
+dozen commands in the right order; CI runs the same steps identically for every
+merge, with nobody watching, and refuses to ship if any check fails. Caching the
+NASA download and the pip packages makes repeat runs faster than the first.
