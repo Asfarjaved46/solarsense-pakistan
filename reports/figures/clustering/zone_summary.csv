@@ -1,0 +1,4 @@
+zone_id,zone,n_cities,annual_mean_ghi,interannual_std_ghi,low_sun_share,monsoon_dip,summer_mean_t2m,cities
+0,"Cool north, seasonal mountains",3,4.5514,0.1834,0.1798,1.9056,11.3095,"Chitral, Gilgit, Skardu"
+1,"High sun, hot arid plains",14,5.7087,0.1333,0.0395,0.6031,32.6247,"Gwadar, Hyderabad, Jacobabad, Karachi, Khuzdar, Larkana, Mithi, Nawabshah, Nokkundi, Quetta, Sibi, Sukkur, Turbat, Zhob"
+2,"Moderate sun, seasonal climate",13,5.006,0.1319,0.1012,0.8737,32.2902,"Abbottabad, Bahawalpur, Dera Ghazi Khan, Dera Ismail Khan, Faisalabad, Islamabad, Lahore, Mingora, Mirpur, Multan, Muzaffarabad, Peshawar, Sialkot"

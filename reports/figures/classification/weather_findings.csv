@@ -1,0 +1,9 @@
+feature,normal_day_mean,low_sun_day_mean,diff_low_sun_minus_normal
+ALLSKY_SFC_SW_DWN_lag1,5.277,3.856,-1.42
+ALLSKY_KT_lag1,0.606,0.451,-0.155
+CLOUD_AMT_lag1,35.508,69.577,34.069
+RH2M_lag1,46.216,57.157,10.941
+ghi_roll7,5.205,4.475,-0.73
+cloud_roll7,37.317,53.691,16.374
+cloud_3d_change,-1.863,16.365,18.228
+rh_3d_change,-0.492,3.969,4.461

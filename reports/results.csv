@@ -1,13 +1,21 @@
-task,model,params,split,rmse,mae,r2,n_rows,fit_seconds,chosen,run_at
-regression,persistence,{},train,0.9922,0.617,0.6524,382620,0.0,False,2026-12-13T20:00:43+00:00
-regression,persistence,{},validation,1.0459,0.6683,0.6442,43830,0.0,False,2026-12-13T20:00:43+00:00
-regression,persistence,{},test,1.0378,0.663,0.608,32880,0.0,False,2026-12-13T20:00:43+00:00
-regression,climatology,"{""window"": 7}",train,0.9096,0.6371,0.7079,382620,0.2,False,2026-12-13T20:00:43+00:00
-regression,climatology,"{""window"": 7}",validation,1.0461,0.7391,0.6441,43830,0.2,False,2026-12-13T20:00:43+00:00
-regression,climatology,"{""window"": 7}",test,1.0876,0.7567,0.5694,32880,0.2,False,2026-12-13T20:00:43+00:00
-regression,ridge,"{""alpha"": 10.0}",train,0.8275,0.5637,0.7582,382620,0.5,False,2026-12-13T20:00:43+00:00
-regression,ridge,"{""alpha"": 10.0}",validation,0.887,0.6223,0.7441,43830,0.5,False,2026-12-13T20:00:43+00:00
-regression,ridge,"{""alpha"": 10.0}",test,0.8927,0.622,0.7099,32880,0.5,False,2026-12-13T20:00:43+00:00
-regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",train,0.7378,0.5006,0.8078,382620,16.1,True,2026-12-13T20:00:43+00:00
-regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",validation,0.8658,0.5905,0.7562,43830,16.1,True,2026-12-13T20:00:43+00:00
-regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",test,0.8805,0.5927,0.7178,32880,16.1,True,2026-12-13T20:00:43+00:00
+task,model,params,split,rmse,mae,r2,n_rows,fit_seconds,chosen,run_at,silhouette,precision,recall,f1,pr_auc,threshold
+regression,persistence,{},train,0.9922,0.617,0.6524,382620,0.0,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,persistence,{},validation,1.0459,0.6683,0.6442,43830,0.0,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,persistence,{},test,1.0378,0.663,0.608,32880,0.0,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,climatology,"{""window"": 7}",train,0.9096,0.6371,0.7079,382620,0.2,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,climatology,"{""window"": 7}",validation,1.0461,0.7391,0.6441,43830,0.2,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,climatology,"{""window"": 7}",test,1.0876,0.7567,0.5694,32880,0.2,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,ridge,"{""alpha"": 10.0}",train,0.8275,0.5637,0.7582,382620,0.5,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,ridge,"{""alpha"": 10.0}",validation,0.887,0.6223,0.7441,43830,0.5,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,ridge,"{""alpha"": 10.0}",test,0.8927,0.622,0.7099,32880,0.5,False,2026-12-13T20:00:43+00:00,,,,,,
+regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",train,0.7378,0.5006,0.8078,382620,16.1,True,2026-12-13T20:00:43+00:00,,,,,,
+regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",validation,0.8658,0.5905,0.7562,43830,16.1,True,2026-12-13T20:00:43+00:00,,,,,,
+regression,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",test,0.8805,0.5927,0.7178,32880,16.1,True,2026-12-13T20:00:43+00:00,,,,,,
+clustering,kmeans,"{""k"": 3, ""n_init"": 10}",all_cities,,,,30,1.0,True,2026-12-14T11:00:56+00:00,0.4047,,,,,
+clustering,agglomerative,"{""k"": 3, ""linkage"": ""ward""}",all_cities,,,,30,1.0,False,2026-12-14T11:00:56+00:00,0.3565,,,,,
+classification,logistic_regression,"{""C"": 1.0, ""class_weight"": ""balanced""}",train,,,,382620,6.4,False,2026-12-14T11:08:52+00:00,,0.2775,0.5564,0.3703,0.3049,0.68
+classification,logistic_regression,"{""C"": 1.0, ""class_weight"": ""balanced""}",validation,,,,43830,6.4,False,2026-12-14T11:08:52+00:00,,0.3521,0.5863,0.44,0.3859,0.68
+classification,logistic_regression,"{""C"": 1.0, ""class_weight"": ""balanced""}",test,,,,32880,6.4,False,2026-12-14T11:08:52+00:00,,0.3257,0.5257,0.4022,0.3411,0.68
+classification,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",train,,,,382620,87.6,True,2026-12-14T11:08:52+00:00,,0.4219,0.7552,0.5413,0.5699,0.59
+classification,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",validation,,,,43830,87.6,True,2026-12-14T11:08:52+00:00,,0.3747,0.5626,0.4498,0.4076,0.59
+classification,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",test,,,,32880,87.6,True,2026-12-14T11:08:52+00:00,,0.3615,0.5149,0.4248,0.3788,0.59
