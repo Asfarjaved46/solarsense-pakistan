@@ -1,0 +1,240 @@
+"""API tests (Member D): every endpoint returns 200 on good input and 422 on bad
+input, and predictions fall in sensible ranges.
+
+The real models are too slow to train in CI, so the fixture trains B's and C's
+models in smoke mode on the real NASA fixtures (Lahore and Quetta, 2023-2024),
+saves them to a temporary registry, and starts the app against that.
+"""
+
+from __future__ import annotations
+
+import io
+
+import pandas as pd
+import pytest
+
+from conftest import fixture_files, requires_fixtures
+
+pytest.importorskip("fastapi")
+pytest.importorskip("lightgbm")
+pytest.importorskip("pyarrow")
+
+pytestmark = requires_fixtures
+
+CITY = "Lahore"
+
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory):
+    from solarsense.features import build_features
+    from solarsense.registry import save_model
+    from solarsense.validate import load_raw, validate_frame
+
+    models_dir = tmp_path_factory.mktemp("models")
+    history_file = models_dir / "recent_history.csv"
+
+    clean, _ = validate_frame(load_raw(fixture_files()[0].parent))
+    features = build_features(clean)
+    clean.groupby("city").tail(60).to_csv(history_file, index=False)
+
+    from solarsense import train_classifier, train_clustering, train_regression
+
+    for name, trainer in [
+        ("regression", train_regression),
+        ("classifier", train_classifier),
+        ("clustering", train_clustering),
+    ]:
+        model, metrics = trainer.train(features=features, clean=clean, smoke=True, write=False)
+        save_model(model, name, metrics, directory=models_dir)
+
+    mp = pytest.MonkeyPatch()
+    mp.setenv("SOLARSENSE_MODELS_DIR", str(models_dir))
+    from api import service
+
+    mp.setattr(service, "HISTORY_FILE", history_file)
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+
+    with TestClient(app) as test_client:
+        test_client.clean = clean  # for building custom-history requests
+        yield test_client
+    mp.undo()
+
+
+def custom_history(clean: pd.DataFrame, days: int = 35) -> list[dict]:
+    rows = clean[clean["city"] == CITY].tail(days)
+    names = {
+        "ALLSKY_SFC_SW_DWN": "irradiance",
+        "CLRSKY_SFC_SW_DWN": "clear_sky_irradiance",
+        "ALLSKY_KT": "clearness_index",
+        "T2M": "temperature",
+        "T2M_MAX": "temperature_max",
+        "RH2M": "humidity",
+        "PRECTOTCORR": "precipitation",
+        "WS10M": "wind_speed",
+        "PS": "pressure",
+        "CLOUD_AMT": "cloud_amount",
+    }
+    out = rows[["date", *names]].rename(columns=names)
+    out["date"] = out["date"].dt.strftime("%Y-%m-%d")
+    return out.to_dict("records")
+
+
+# --- service endpoints ------------------------------------------------------------
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok"
+    assert set(body["models"]) == {"regression", "classifier", "clustering"}
+    assert all(v == 1 for v in body["models"].values())
+    assert body["cities"] == 30
+    assert "X-Process-Time-Ms" in r.headers
+
+
+def test_model_info(client):
+    r = client.get("/model-info")
+    assert r.status_code == 200
+    models = r.json()["models"]
+    assert {"regression", "classifier", "clustering"} <= set(models)
+    assert "val_rmse" in models["regression"]["metrics"]
+
+
+# --- forecasts ----------------------------------------------------------------------
+
+
+def test_irradiance_forecast_with_stored_history(client):
+    r = client.post("/forecast/irradiance", json={"city": "  lahore ", "kwp": 5})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["city"] == CITY
+    assert 0 <= body["irradiance_kwh_m2"] <= 12
+    assert body["expected_kwh"] == pytest.approx(body["irradiance_kwh_m2"] * 5 * 0.78, abs=0.02)
+    forecast, until = pd.Timestamp(body["forecast_date"]), pd.Timestamp(body["data_until"])
+    assert forecast - until == pd.Timedelta(days=1)
+
+
+def test_irradiance_forecast_with_custom_history(client):
+    r = client.post(
+        "/forecast/irradiance",
+        json={"city": CITY, "kwp": 3, "history": custom_history(client.clean)},
+    )
+    assert r.status_code == 200, r.text
+    assert 0 <= r.json()["irradiance_kwh_m2"] <= 12
+
+
+def test_low_sun_forecast(client):
+    r = client.post("/forecast/low-sun", json={"city": "Quetta"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert 0 <= body["probability"] <= 1
+    assert body["warning"] in {"yes", "no"}
+    assert body["low_sun"] == (body["warning"] == "yes")
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"city": "Atlantis"},  # unknown city
+        {"kwp": 5},  # city missing
+        {"city": CITY, "kwp": -1},  # negative system size
+        {"city": CITY, "kwp": "five"},  # wrong type
+    ],
+)
+def test_forecast_rejects_bad_input(client, payload):
+    assert client.post("/forecast/irradiance", json=payload).status_code == 422
+    assert client.post("/forecast/low-sun", json=payload).status_code == 422
+
+
+def test_forecast_rejects_bad_history(client):
+    good = custom_history(client.clean)
+
+    too_short = good[:10]
+    assert (
+        client.post("/forecast/irradiance", json={"city": CITY, "history": too_short}).status_code
+        == 422
+    )
+
+    with_gap = good[:15] + good[16:]
+    r = client.post("/forecast/irradiance", json={"city": CITY, "history": with_gap})
+    assert r.status_code == 422 and "consecutive" in r.text
+
+    impossible = [dict(day) for day in good]
+    impossible[0]["humidity"] = 150
+    assert (
+        client.post("/forecast/irradiance", json={"city": CITY, "history": impossible}).status_code
+        == 422
+    )
+
+
+# --- zones ---------------------------------------------------------------------------
+
+
+def test_zones(client):
+    r = client.get("/zones")
+    assert r.status_code == 200
+    cities = {z["city"] for z in r.json()}
+    assert {"Lahore", "Quetta"} <= cities
+
+    r = client.get("/zones/quetta")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["city"] == "Quetta" and body["zone"]
+    assert 0 < body["mean_ghi"] <= 12
+
+    assert client.get("/zones/Atlantis").status_code == 404
+
+
+# --- sizing ---------------------------------------------------------------------------
+
+
+def test_size_system(client):
+    r = client.post(
+        "/size-system",
+        json={"city": "Multan", "monthly_kwh": 450, "roof_m2": 40, "needs_backup": False},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert 0 < body["kwp"] <= 40 / 5  # never more than the roof can hold (~5 m² per kWp)
+    assert body["panels"] >= 1
+    assert body["expected_monthly_kwh"] > 0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"city": "Multan", "monthly_kwh": 0, "roof_m2": 40},
+        {"city": "Multan", "monthly_kwh": 450, "roof_m2": -5},
+        {"city": "Atlantis", "monthly_kwh": 450, "roof_m2": 40},
+        {"city": "Multan", "roof_m2": 40},
+    ],
+)
+def test_size_system_rejects_bad_input(client, payload):
+    assert client.post("/size-system", json=payload).status_code == 422
+
+
+def _upload(client, csv_text: str, **form):
+    data = {"city": "Karachi", "roof_m2": "60", **form}
+    files = {"file": ("bills.csv", io.BytesIO(csv_text.encode()), "text/csv")}
+    return client.post("/size-system/upload", data=data, files=files)
+
+
+def test_size_from_uploaded_bills(client):
+    bills = "month,kwh\n" + "\n".join(f"{m},{300 + 20 * m}" for m in range(1, 13))
+    r = _upload(client, bills, needs_backup="true")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["bills_read"] == 12
+    assert body["monthly_kwh_used"] == pytest.approx(sum(300 + 20 * m for m in range(1, 13)) / 12)
+    assert body["battery_recommended"] is True  # backup was requested
+
+
+@pytest.mark.parametrize(
+    "csv_text",
+    ["", "month,kwh\n1,300\n2,-50\n", "hello world\n", "a,b\n1,2\n"],
+)
+def test_upload_rejects_bad_files(client, csv_text):
+    assert _upload(client, csv_text).status_code == 422

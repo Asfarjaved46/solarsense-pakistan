@@ -1,0 +1,13 @@
+# Baseline image for the report's "before optimising" size (Member D).
+# Single stage, full python image, every package in requirements.txt (training,
+# Prefect, DeepChecks, plotting, tests). Not used for deployment.
+#
+#   docker build -f Dockerfile.naive -t solarsense-api:naive .
+FROM python:3.11
+
+WORKDIR /app
+COPY . .
+RUN pip install -r requirements.txt
+
+ENV PYTHONPATH=/app/src
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
