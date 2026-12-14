@@ -2,6 +2,7 @@
 #
 #   pull request -> test:   lint, data validation, unit + ML + API tests
 #                           (incl. DeepChecks), smoke training on fixtures
+#                   image:  smoke models -> docker build -> run it and call the API
 #   push to main -> test, then release:
 #                           real NASA data -> Prefect flow (validate, DeepChecks
 #                           gate, train, save if better) -> drift gate ->
@@ -84,6 +85,49 @@ jobs:
             reports/deepchecks/
           if-no-files-found: ignore
 
+  image:
+    name: build and test the image
+    needs: test
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install
+        run: |
+          .github/scripts/step.sh "pip install" pip install -r requirements.txt
+          .github/scripts/step.sh "pip install -e" pip install -e .
+
+      - name: Smoke models (fixtures only)
+        run: .github/scripts/step.sh "smoke models" python scripts/smoke_models.py
+
+      - name: Build the image
+        run: |
+          start=$(date +%s)
+          .github/scripts/step.sh "docker build" docker build -t solarsense-api:pr .
+          size=$(( $(docker image inspect solarsense-api:pr --format '{{.Size}}') / 1000000 ))
+          echo "Image: ${size} MB, built in $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the container and call the API
+        run: |
+          docker run -d --name api -p 8000:8000 solarsense-api:pr
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 2; done
+          .github/scripts/step.sh "GET /health" curl -fsS http://localhost:8000/health
+          .github/scripts/step.sh "POST /forecast/irradiance" curl -fsS -X POST \
+            http://localhost:8000/forecast/irradiance \
+            -H 'Content-Type: application/json' -d '{"city": "Lahore", "kwp": 5}'
+          .github/scripts/step.sh "POST /size-system" curl -fsS -X POST \
+            http://localhost:8000/size-system -H 'Content-Type: application/json' \
+            -d '{"city": "Lahore", "monthly_kwh": 450, "roof_m2": 40}'
+          docker logs api | tail -n 20
+
   release:
     name: train, build, push, deploy
     needs: test
@@ -121,11 +165,11 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           start=$(date +%s)
-          python flows/retrain.py --strict
+          .github/scripts/step.sh "Prefect flow" python flows/retrain.py --strict
           echo "TRAIN_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
 
       - name: DeepChecks drift gate on the full data
-        run: python -m solarsense.quality
+        run: .github/scripts/step.sh "DeepChecks drift gate" python -m solarsense.quality
 
       - name: Bundle the latest history for the API
         run: |
@@ -141,7 +185,7 @@ jobs:
       - name: Build the image
         run: |
           start=$(date +%s)
-          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
+          .github/scripts/step.sh "docker build" docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
           echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
           echo "IMAGE_MB=$(( $(docker image inspect "$IMAGE:$TAG" --format '{{.Size}}') / 1000000 ))" >> "$GITHUB_ENV"
 
