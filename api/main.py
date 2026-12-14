@@ -50,6 +50,9 @@ async def lifespan(app: FastAPI):
     state["models"] = {name: load_latest(name) for name in MODEL_NAMES}
     state["versions"] = _versions()
     state["history"] = service.load_recent_history(service.HISTORY_FILE)
+    # sizing needs per-city statistics; take them from the loaded clustering
+    # model once, instead of C's default of re-reading the model per request
+    state["city_stats"] = state["models"]["clustering"].export_city_stats()
     log.info(
         "loaded models %s and %d history rows in %.2fs",
         state["versions"],
@@ -157,7 +160,13 @@ def zone_for_city(city: str):
 def size(req: SizeRequest):
     """Recommend kWp, panel count and battery for a household (JSON input)."""
     try:
-        return size_system(req.monthly_kwh, req.city, req.roof_m2, req.needs_backup)
+        return size_system(
+            req.monthly_kwh,
+            req.city,
+            req.roof_m2,
+            req.needs_backup,
+            city_stats=state["city_stats"],
+        )
     except ValueError as exc:
         raise _bad_request(exc) from None
 
@@ -174,7 +183,7 @@ async def size_from_bills(
         name = service.normalise_city(city)
         bills = service.read_bills(await file.read())
         monthly = sum(bills) / len(bills)
-        result = size_system(monthly, name, roof_m2, needs_backup)
+        result = size_system(monthly, name, roof_m2, needs_backup, city_stats=state["city_stats"])
     except ValueError as exc:
         raise _bad_request(exc) from None
     return result | {"monthly_kwh_used": round(monthly, 1), "bills_read": len(bills)}

@@ -191,14 +191,20 @@ def test_zones(client):
 # --- sizing ---------------------------------------------------------------------------
 
 
+# The smoke clustering model only knows the two fixture cities, so sizing tests
+# use Lahore and Quetta; with the real model all 30 cities work.
+
+
 def test_size_system(client):
+    from solarsense.sizing import ROOF_M2_PER_KWP
+
     r = client.post(
         "/size-system",
-        json={"city": "Multan", "monthly_kwh": 450, "roof_m2": 40, "needs_backup": False},
+        json={"city": "Lahore", "monthly_kwh": 450, "roof_m2": 40, "needs_backup": False},
     )
     assert r.status_code == 200, r.text
     body = r.json()
-    assert 0 < body["kwp"] <= 40 / 5  # never more than the roof can hold (~5 m² per kWp)
+    assert 0 < body["kwp"] <= 40 / ROOF_M2_PER_KWP  # never more than the roof can hold
     assert body["panels"] >= 1
     assert body["expected_monthly_kwh"] > 0
 
@@ -206,10 +212,10 @@ def test_size_system(client):
 @pytest.mark.parametrize(
     "payload",
     [
-        {"city": "Multan", "monthly_kwh": 0, "roof_m2": 40},
-        {"city": "Multan", "monthly_kwh": 450, "roof_m2": -5},
+        {"city": "Lahore", "monthly_kwh": 0, "roof_m2": 40},
+        {"city": "Lahore", "monthly_kwh": 450, "roof_m2": -5},
         {"city": "Atlantis", "monthly_kwh": 450, "roof_m2": 40},
-        {"city": "Multan", "roof_m2": 40},
+        {"city": "Lahore", "roof_m2": 40},
     ],
 )
 def test_size_system_rejects_bad_input(client, payload):
@@ -217,7 +223,7 @@ def test_size_system_rejects_bad_input(client, payload):
 
 
 def _upload(client, csv_text: str, **form):
-    data = {"city": "Karachi", "roof_m2": "60", **form}
+    data = {"city": "Quetta", "roof_m2": "60", **form}
     files = {"file": ("bills.csv", io.BytesIO(csv_text.encode()), "text/csv")}
     return client.post("/size-system/upload", data=data, files=files)
 
