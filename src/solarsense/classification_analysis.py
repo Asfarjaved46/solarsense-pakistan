@@ -19,7 +19,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from sklearn.inspection import permutation_importance  # noqa: E402
-from sklearn.metrics import f1_score, precision_recall_curve, precision_score, recall_score  # noqa: E402
+from sklearn.metrics import (  # noqa: E402
+    f1_score,
+    precision_recall_curve,
+    precision_score,
+    recall_score,
+)
 
 from solarsense.config import REPORTS_DIR  # noqa: E402
 from solarsense.features import FEATURE_COLUMNS  # noqa: E402

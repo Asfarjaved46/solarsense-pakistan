@@ -80,3 +80,15 @@ def test_save_model_keeps_numbering(models):
     assert registry.save_model(Dummy("a"), "regression", {"val_rmse": 1.0}) == 1
     assert registry.save_model(Dummy("b"), "regression", {"val_rmse": 2.0}, promote=False) == 2
     assert registry.current_version("regression")["version"] == 1
+
+
+def test_missing_model_file_does_not_block_saving(tmp_path):
+    """Fresh clone: metadata.json lists v1 but the .joblib file is not in git."""
+    from solarsense.registry import load_latest, save_if_better
+
+    assert save_if_better({"w": 1}, "regression", {"val_rmse": 0.86}, directory=tmp_path)
+    (tmp_path / "regression_v1.joblib").unlink()  # what a fresh clone looks like
+
+    # same score as the recorded v1: must still be saved, or the API cannot load anything
+    assert save_if_better({"w": 2}, "regression", {"val_rmse": 0.86}, directory=tmp_path)
+    assert load_latest("regression", directory=tmp_path) == {"w": 2}
