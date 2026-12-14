@@ -133,6 +133,12 @@ def save_if_better(
     new_score = float(metrics[key])
 
     current = current_version(name, directory)
+    if current is not None and not (directory / current["file"]).exists():
+        # metadata.json is in git but .joblib files are not: on a fresh clone
+        # (CI, Docker, a teammate's PC) the "current" model is only a record.
+        # Without this, a retrained model with the same score is rejected and
+        # load_latest() then fails because the file was never written.
+        current = None
     if current is not None:
         old_score = float(current["metrics"][key])
         better = new_score > old_score if higher_is_better else new_score < old_score
