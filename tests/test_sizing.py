@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from solarsense.sizing import (
@@ -37,11 +39,14 @@ def test_sizing_maths_without_roof_cap():
         city_stats=MOCK_STATS,
         low_sun_threshold=0.15,
     )
-    expected_kwp = (450 / 30.0) / (5.5 * 0.78)
-    assert out["kwp"] == pytest.approx(expected_kwp, abs=0.01)
+    needed_kwp = (450 / 30.0) / (5.5 * 0.78)
+    assert out["uncapped_kwp"] == pytest.approx(needed_kwp, abs=0.01)
     assert out["roof_capped"] is False
-    assert out["panels"] == round(out["kwp"] / PANEL_KWP)
-    assert out["expected_monthly_kwh"] == pytest.approx(450, rel=0.02)
+    # whole panels, rounded up, and kWp is exactly what those panels give
+    assert out["panels"] == math.ceil(needed_kwp / PANEL_KWP)
+    assert out["kwp"] == pytest.approx(out["panels"] * PANEL_KWP, abs=0.005)
+    assert out["kwp"] >= needed_kwp
+    assert 450 <= out["expected_monthly_kwh"] <= 450 * (1 + PANEL_KWP / needed_kwp)
     assert out["battery_recommended"] is False
     assert out["battery_kwh"] == 0.0
     assert out["zone"] == "High sun, hot arid plains"
@@ -57,9 +62,24 @@ def test_sizing_caps_at_roof_area():
         low_sun_threshold=0.15,
     )
     assert out["roof_capped"] is True
-    assert out["kwp"] == pytest.approx(18.0 / ROOF_M2_PER_KWP, abs=0.01)
+    assert out["panels"] == math.floor(18.0 / ROOF_M2_PER_KWP / PANEL_KWP)  # 5 panels fit
+    assert out["kwp"] == pytest.approx(out["panels"] * PANEL_KWP, abs=0.005)
     assert out["uncapped_kwp"] > out["kwp"]
     assert out["panels"] * PANEL_KWP * ROOF_M2_PER_KWP <= 18.0 + 1e-6
+
+
+def test_rounding_up_never_overfills_the_roof():
+    # demand needs 5.6 panels, the roof holds exactly 5: use 5 and flag the cap
+    needed_kwp = 5.6 * PANEL_KWP
+    monthly = needed_kwp * 5.5 * 0.78 * 30
+    out = size_system(
+        monthly_kwh=monthly,
+        city="Multan",
+        roof_m2=5 * PANEL_KWP * ROOF_M2_PER_KWP,
+        city_stats=MOCK_STATS,
+    )
+    assert out["panels"] == 5
+    assert out["roof_capped"] is True
 
 
 def test_battery_recommended_on_high_low_sun_or_backup():

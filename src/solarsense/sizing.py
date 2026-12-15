@@ -4,7 +4,9 @@ Rules-based sizing (not a learned model):
   1. Required kWp = (monthly_kwh / 30) / (city_mean_ghi * 0.78), via Member B's
      `solarsense.energy.kwp_for_daily_kwh`.
   2. Cap kWp by available roof area at ~6 m^2 per kWp.
-  3. Panel count from standard 550 Wp (0.55 kWp) modules.
+  3. Whole 550 Wp (0.55 kWp) panels: round UP to meet demand, but never more
+     than the roof holds. The reported kWp and expected output are those of
+     the panels actually recommended, so the numbers always add up.
   4. Recommend a battery if the household requires backup OR lives in a city
      whose low-sun share meets/exceeds LOW_SUN_BATTERY_THRESHOLD, sized to
      cover evening consumption (40% of daily load at 80% usable DoD).
@@ -62,13 +64,14 @@ def size_system(
     daily_kwh = float(monthly_kwh) / DAYS_PER_MONTH
     uncapped_kwp = float(kwp_for_daily_kwh(daily_kwh, ghi, performance_ratio=PERFORMANCE_RATIO))
     max_roof_kwp = float(roof_m2) / ROOF_M2_PER_KWP
-    roof_capped = uncapped_kwp > max_roof_kwp
-    kwp = min(uncapped_kwp, max_roof_kwp)
 
-    if roof_capped:
-        panels = max(1, math.floor(kwp / PANEL_KWP))
-    else:
-        panels = max(1, round(kwp / PANEL_KWP))
+    # Whole panels only. The small epsilon stops float noise (e.g. 5.0000001)
+    # from adding or removing a panel.
+    panels_needed = math.ceil(uncapped_kwp / PANEL_KWP - 1e-9)
+    panels_that_fit = math.floor(max_roof_kwp / PANEL_KWP + 1e-9)
+    roof_capped = panels_needed > panels_that_fit
+    panels = max(1, min(panels_needed, panels_that_fit))
+    kwp = panels * PANEL_KWP
 
     expected_monthly_kwh = float(
         irradiance_to_kwh(ghi, kwp, performance_ratio=PERFORMANCE_RATIO) * DAYS_PER_MONTH
