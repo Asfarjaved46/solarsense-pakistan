@@ -1,7 +1,8 @@
 """SolarSense Pakistan API (Member D).
 
 Run locally:   uvicorn api.main:app --reload
-Docs:          http://127.0.0.1:8000/docs
+Website:       http://127.0.0.1:8000/       (customer page, api/static/index.html)
+Docs:          http://127.0.0.1:8000/docs   (developers)
 
 All models are loaded once, at startup, through B's registry: requests never
 touch the disk, and a missing model stops the server immediately instead of
@@ -14,9 +15,11 @@ import json
 import logging
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 
 from api import service
 from api.schemas import (
@@ -37,6 +40,7 @@ log = logging.getLogger("solarsense.api")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 MODEL_NAMES = ("regression", "classifier", "clustering")
+HOME_PAGE = Path(__file__).parent / "static" / "index.html"
 state: dict = {}
 
 
@@ -97,6 +101,16 @@ async def log_requests(request: Request, call_next):
 
 def _bad_request(exc: ValueError) -> HTTPException:
     return HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    """Customer web page: forecast, city sunshine profile and system sizing.
+
+    A single static file that calls the JSON endpoints below from the browser,
+    so it ships in the same image and needs no separate frontend hosting.
+    """
+    return FileResponse(HOME_PAGE, media_type="text/html")
 
 
 @app.get("/health", response_model=Health, tags=["service"])
