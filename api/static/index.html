@@ -86,6 +86,7 @@
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .choice { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--field); border-radius: 12px; padding: 12px 14px; cursor: pointer; min-height: 48px; background: #fff; }
   .choice:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; background: #fffdf8; }
+  .field .choice { display: flex; margin: 0; font-weight: 500; }
   .choice input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--ink); flex: none; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   details { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -400,7 +401,7 @@
       waking: "سروس جاگ رہی ہے۔ پہلا جواب آنے میں ایک منٹ تک لگ سکتا ہے۔",
       fc_title: "اگلے دن کی پیشگوئی",
       fc_date: "{date} کے لیے، ہمارے تازہ ترین سیٹلائٹ ڈیٹا کے اگلے دن",
-      fc_unit: "یونٹ (kWh)", fc_from: "آپ کے {kw} کلوواٹ سسٹم سے متوقع",
+      fc_unit: "یونٹ", fc_from: "آپ کے {kw} کلوواٹ سسٹم سے متوقع",
       cmp_better: "آپ کے سسٹم کے لیے {month} کے عام دن سے بہتر (عام دن: تقریباً {n} یونٹ)۔",
       cmp_normal: "آپ کے سسٹم کے لیے {month} کے عام دن جتنا (تقریباً {n} یونٹ)۔",
       cmp_less: "آپ کے سسٹم کے لیے {month} کے عام دن سے تقریباً {pct}% کم (عام دن: تقریباً {n} یونٹ)۔",
@@ -415,7 +416,7 @@
       legend_solar: "روزانہ سولر یونٹ", legend_use: "آپ کا روزانہ استعمال", legend_now: "پیشگوئی کا مہینہ",
       zone_line: "{city} کی سولر آب و ہوا: {zone}", lowdays: "سال میں تقریباً {n} دن کم دھوپ والے",
       tech: "تکنیکی تفصیل",
-      t_irr: "پینلز پر دھوپ", t_prob: "کم دھوپ کا امکان", t_data: "ڈیٹا کب تک", t_model: "ماڈل ورژن", t_avg: "شہر کی اوسط دھوپ", t_kwh_m2: "kWh/m² روزانہ",
+      t_irr: "پینلز پر دھوپ", t_prob: "کم دھوپ کا امکان", t_data: "ڈیٹا کب تک", t_model: "ماڈل ورژن", t_avg: "شہر کی اوسط دھوپ", t_kwh_m2: "کلوواٹ آور فی مربع میٹر روزانہ",
       plan_title_r: "آپ کے لیے تجویز کردہ سسٹم",
       plan_unit: "کلوواٹ سسٹم", plan_panels: "{w} واٹ کے {n} پینل",
       f_makes: "ماہانہ سولر یونٹ", f_makes_v: "تقریباً {n}",
@@ -423,7 +424,7 @@
       plan_basis_bills: "آپ کے {n} بلوں کی اوسط کی بنیاد پر: ماہانہ {u} یونٹ۔",
       plan_basis_season: "گرمیوں اور سردیوں کے بل کی اوسط کی بنیاد پر: ماہانہ {u} یونٹ۔",
       plan_capped: "آپ کی چھت کی جگہ کم ہے۔ پورے استعمال کے لیے {need} کلوواٹ چاہیے، مگر صرف {fit} کلوواٹ لگ سکتا ہے۔ پھر بھی سولر آپ کے استعمال کا تقریباً {p} پورا کرے گا۔",
-      batt_yes_title: "{kwh} kWh کی بیٹری لگوائیں",
+      batt_yes_title: "{kwh} کلوواٹ آور کی بیٹری لگوائیں",
       batt_backup: "آپ کے ہاں بجلی اکثر جاتی ہے، اور یہ سائز لوڈشیڈنگ میں شام کا عام استعمال چلا لے گا۔",
       batt_city: "{city} میں کم دھوپ والے دن زیادہ ہوتے ہیں، اس لیے بیٹری کمزور دھوپ میں بھی ساتھ دے گی۔",
       batt_both: "آپ کے ہاں بجلی اکثر جاتی ہے اور {city} میں کم دھوپ والے دن زیادہ ہیں۔ یہ سائز شام کا عام استعمال چلا لے گا۔",
@@ -443,6 +444,21 @@
       title: "سولرسینس پاکستان: سولر بجلی، آسان زبان میں",
     },
   };
+  const UR_NAMES = {
+    Abbottabad: "ایبٹ آباد", Bahawalpur: "بہاولپور", Chitral: "چترال", "Dera Ghazi Khan": "ڈیرہ غازی خان",
+    "Dera Ismail Khan": "ڈیرہ اسماعیل خان", Faisalabad: "فیصل آباد", Gilgit: "گلگت", Gwadar: "گوادر",
+    Hyderabad: "حیدرآباد", Islamabad: "اسلام آباد", Jacobabad: "جیکب آباد", Karachi: "کراچی", Khuzdar: "خضدار",
+    Lahore: "لاہور", Larkana: "لاڑکانہ", Mingora: "مینگورہ", Mirpur: "میرپور", Mithi: "مٹھی", Multan: "ملتان",
+    Muzaffarabad: "مظفرآباد", Nawabshah: "نوابشاہ", Nokkundi: "نوکنڈی", Peshawar: "پشاور", Quetta: "کوئٹہ",
+    Sialkot: "سیالکوٹ", Sibi: "سبی", Skardu: "سکردو", Sukkur: "سکھر", Turbat: "تربت", Zhob: "ژوب",
+    Punjab: "پنجاب", Sindh: "سندھ", "Khyber Pakhtunkhwa": "خیبر پختونخوا", Balochistan: "بلوچستان",
+    "Gilgit-Baltistan": "گلگت بلتستان", "Islamabad Capital Territory": "اسلام آباد", "Azad Kashmir": "آزاد کشمیر",
+    "Azad Jammu and Kashmir": "آزاد جموں و کشمیر", AJK: "آزاد کشمیر", ICT: "اسلام آباد",
+    "Moderate sun, seasonal climate": "معتدل دھوپ، موسمی آب و ہوا",
+    "Cool north, seasonal mountains": "ٹھنڈا شمال، موسمی پہاڑی علاقہ",
+    "High sun, hot arid plains": "تیز دھوپ، گرم خشک میدان",
+  };
+  const nm = (s) => (lang === "ur" && UR_NAMES[s]) || s;
   const MSHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   let lang = "en";
   const store = {
@@ -473,6 +489,7 @@
     b.lang = lang === "ur" ? "en" : "ur";
     b.setAttribute("aria-label", t("lang_switch_label"));
     document.title = t("title");
+    fillCities(document.querySelector(".city-select")?.value || store.get("ss-city") || "Lahore");
     if (last.have) renderHave(last.have);
     if (last.plan) renderPlan(last.plan);
   }
@@ -527,16 +544,21 @@
   async function loadCities() {
     const selects = document.querySelectorAll(".city-select");
     selects.forEach((s) => { s.innerHTML = `<option>${esc(t("loading_cities"))}</option>`; s.disabled = true; });
-    const zones = await api("/zones");
-    const byProvince = {};
-    for (const z of zones) (byProvince[z.province] ||= []).push(z.city);
-    const html = Object.keys(byProvince).sort().map((p) => `<optgroup label="${esc(p)}">${byProvince[p].sort().map((c) => `<option>${esc(c)}</option>`).join("")}</optgroup>`).join("");
+    cityList = await api("/zones");
     const saved = store.get("ss-city");
-    const pick = zones.some((z) => z.city === saved) ? saved : "Lahore";
+    fillCities(cityList.some((z) => z.city === saved) ? saved : "Lahore");
     selects.forEach((s) => {
-      s.innerHTML = html; s.disabled = false; s.value = pick;
+      s.disabled = false;
       s.addEventListener("change", () => { store.set("ss-city", s.value); selects.forEach((o) => { o.value = s.value; }); });
     });
+  }
+  let cityList = null;
+  function fillCities(pick) {
+    if (!cityList) return;
+    const byProvince = {};
+    for (const z of cityList) (byProvince[z.province] ||= []).push(z.city);
+    const html = Object.keys(byProvince).sort().map((p) => `<optgroup label="${esc(nm(p))}">${byProvince[p].sort().map((c) => `<option value="${esc(c)}">${esc(nm(c))}</option>`).join("")}</optgroup>`).join("");
+    document.querySelectorAll(".city-select").forEach((s) => { s.innerHTML = html; s.value = pick; });
   }
 
   // ---------------------------------------------------------------- chart
@@ -609,8 +631,8 @@
       </div>
       <div class="card">
         <h2>${esc(t("year_title"))}</h2>
-        <p class="sub">${esc(t("year_sub_have", { kw: num(kw), city }))}</p>
-        <span class="zone-tag">${esc(t("zone_line", { city, zone: zone.zone }))}</span>
+        <p class="sub">${esc(t("year_sub_have", { kw: num(kw), city: nm(city) }))}</p>
+        <span class="zone-tag">${esc(t("zone_line", { city: nm(city), zone: nm(zone.zone) }))}</span>
         ${monthlyChart({ perDay: ghi.map((g) => g * kw * pr), highlight: m })}
         <details style="margin-top:16px" class="tech">
           <summary>${esc(t("tech"))}</summary>
@@ -683,7 +705,7 @@
     const covers = Math.min(1, r.expected_monthly_kwh / monthly);
     const roofUsed = r.kwp * ROOF_M2_PER_KW * SQFT_PER_M2;
     const cityReason = /low-sun/.test(r.battery_reason || "");
-    const battBody = needs_backup && cityReason ? t("batt_both", { city }) : needs_backup ? t("batt_backup") : t("batt_city", { city });
+    const battBody = needs_backup && cityReason ? t("batt_both", { city: nm(city) }) : needs_backup ? t("batt_backup") : t("batt_city", { city: nm(city) });
     const basisLine = basis === "bills" ? t("plan_basis_bills", { n: r.bills_read, u: num(monthly, 0) })
       : basis === "season" ? t("plan_basis_season", { u: num(monthly, 0) }) : "";
     const ghi = monthlyGhi(zone);
@@ -707,7 +729,7 @@
       <div class="card">
         <h2>${esc(t("year_title"))}</h2>
         <p class="sub">${esc(t("year_sub_plan"))}</p>
-        <span class="zone-tag">${esc(t("zone_line", { city, zone: zone.zone }))}</span>
+        <span class="zone-tag">${esc(t("zone_line", { city: nm(city), zone: nm(zone.zone) }))}</span>
         ${monthlyChart({ perDay: ghi.map((g) => g * r.kwp * DEFAULT_PR), useLine: monthly / 30 })}
       </div>`;
     if (move) showResult($("planOut"), html); else $("planOut").innerHTML = html;
@@ -725,7 +747,14 @@
     if (!name) return;
     store.set("ss-path", name);
     if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
-    if (focusPanel) $("panel-" + name).querySelector("select, input")?.focus({ preventScroll: true });
+    if (focusPanel) {
+      const panel = $("panel-" + name);
+      panel.querySelector("select, input")?.focus({ preventScroll: true });
+      if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) {
+        const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        panel.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+      }
+    }
   }
   tabs.have.addEventListener("click", () => openPath("have", true));
   tabs.plan.addEventListener("click", () => openPath("plan", true));
