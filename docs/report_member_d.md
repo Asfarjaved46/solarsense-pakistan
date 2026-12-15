@@ -18,7 +18,9 @@ SolarSense has two halves that share the `solarsense` package:
 
 GitHub Actions connects the two: every merge to `main` retrains the models on
 the real data, bakes them into a new image, tests that image, publishes it to
-GitHub Container Registry and deploys it to Render.
+GitHub Container Registry. That public image runs live on Railway:
+**https://solarsense-pakistan-production.up.railway.app** (interactive docs at
+`/docs`).
 
 **Endpoints** (JSON, numeric and file inputs, as the brief requires):
 
@@ -107,7 +109,7 @@ server with its UI, and Postgres as Prefect's database.
 | `docker build` | builds the image with the newly trained models |
 | run container + call API | starts the real image and calls `/health`, both forecasts, a zone and sizing |
 | push to GHCR | tags `latest` and `sha-<commit>` |
-| Hugging Face Spaces | points the Space at that exact `sha-` image, if `HF_TOKEN` and `HF_SPACE` are set |
+| Hugging Face Spaces | points a Space at that exact `sha-` image, if `HF_TOKEN` and `HF_SPACE` are set (needs a paid plan, so unused) |
 | Render deploy hook | the same for Render, if `RENDER_DEPLOY_HOOK_URL` is set |
 
 **How a failed DeepChecks run stops deployment:** every step runs in order and a
@@ -138,14 +140,40 @@ NASA download and the pip packages makes repeat runs faster than the first.
 
 ## Deployment target
 
-The first plan was Render's free web service, which can run a published Docker
-image directly. When the service was created, Render asked for a payment card
-even on the free plan, so the team deploys to **Hugging Face Spaces** instead:
-a free Docker Space (2 vCPU, 16 GB RAM, no card) whose one-line Dockerfile
-(`deploy/huggingface/Dockerfile`) starts *from the image CI published*. CI
-rewrites that line to the release's `sha-` tag and uploads it, so the Space
-always runs the exact image that passed every test. The Render step stays in
-the workflow for teams that add a card.
+**Live service:** https://solarsense-pakistan-production.up.railway.app
+(Swagger UI at [`/docs`](https://solarsense-pakistan-production.up.railway.app/docs)).
+
+It runs the public image `ghcr.io/asfarjaved46/solarsense-pakistan:latest`,
+the same image CI built, tested and pushed, on Railway's free plan (no card,
+1 replica, up to 2 vCPU and 1 GB RAM, US East). Railway sets `PORT=8080` and the
+image's start command reads `$PORT`, so no change to the image was needed.
+
+Checked from outside after the first deploy (15 Dec 2026):
+
+| Request | Status | Time | Result |
+|---|---|---|---|
+| `GET /health` | 200 | 0.37 s | regression, classifier and clustering v2 loaded, 30 cities, data to 2025-12-31 |
+| `GET /model-info` | 200 | 0.38 s | LightGBM regression, val RMSE 0.866 |
+| `GET /zones/Lahore` | 200 | 0.37 s | zone 2, "Moderate sun, seasonal climate" |
+| `POST /forecast/irradiance` (Lahore, 5 kWp) | 200 | 1.77 s | 2.335 kWh/m² for 1 Jan 2026, 9.11 kWh, same as the local test |
+
+Container start-up, from the Railway logs: models and 1,800 history rows load
+in 7.2 s, then Uvicorn serves on port 8080. The free plan puts the service to
+sleep when idle, so the first request after a pause is slower.
+
+How the host was chosen:
+
+| Host | Outcome |
+|---|---|
+| Render free web service | asked for a payment card even on the free plan; cancelled, nothing created |
+| Hugging Face Docker Space | Docker Spaces now need the paid PRO plan; not used |
+| **Railway** | runs a published Docker image directly, no card; **used** |
+
+The CI steps for Hugging Face (`HF_TOKEN`, `HF_SPACE`) and Render
+(`RENDER_DEPLOY_HOOK_URL`) remain in the workflow and are skipped while those
+secrets are unset. After a release, the Railway service picks up the new
+`latest` image when it is redeployed (Railway → service → Deployments →
+Redeploy).
 
 Vercel was considered and rejected: it runs Python as serverless functions,
 not Docker containers, so the image built and tested by CI would not be what
