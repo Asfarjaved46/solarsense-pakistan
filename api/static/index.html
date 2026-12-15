@@ -84,10 +84,10 @@
   .with-unit .unit-tag { display: grid; place-items: center; padding: 0 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
   .with-unit select { width: auto; flex: none; }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .choice { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--field); border-radius: 12px; padding: 12px 14px; cursor: pointer; min-height: 48px; background: #fff; }
+  .choice { display: flex; gap: 12px; align-items: center; border: 1px solid var(--field); border-radius: 12px; padding: 12px 14px; cursor: pointer; min-height: 48px; background: #fff; }
   .choice:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; background: #fffdf8; }
   .field .choice { display: flex; margin: 0; font-weight: 500; }
-  .choice input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--ink); flex: none; }
+  .choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); flex: none; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   details { border-top: 1px solid var(--line); padding-top: 12px; }
   summary { cursor: pointer; font-weight: 600; min-height: 32px; }
