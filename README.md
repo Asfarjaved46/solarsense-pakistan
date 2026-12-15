@@ -197,8 +197,10 @@ docker compose up --build                   # API + Prefect UI (4200) + Postgres
 **CI/CD** (`.github/workflows/ci.yml`): every pull request runs lint, data
 validation, all tests and smoke training. Every merge to `main` also retrains
 on the real data, builds and tests the image, pushes it to
-`ghcr.io/asfarjaved46/solarsense-pakistan` and deploys it to Render when the
-`RENDER_DEPLOY_HOOK_URL` secret is set. Architecture: `docs/architecture.md`.
+`ghcr.io/asfarjaved46/solarsense-pakistan` and deploys it to a free Hugging Face
+Docker Space when the `HF_TOKEN` and `HF_SPACE` secrets are set (Render via
+`RENDER_DEPLOY_HOOK_URL` also works, but its free plan needs a card).
+Architecture: `docs/architecture.md`.
 
 ## Repository layout
 
@@ -228,6 +230,7 @@ data/serving/              latest 60 days per city, bundled with the API (D)
 Dockerfile, .dockerignore  multi-stage API image (D); Dockerfile.naive = size baseline
 docker-compose.yml         API + Prefect server + Postgres (D)
 .github/workflows/ci.yml   CI/CD (D)
+deploy/huggingface/        Hugging Face Space that runs the released image (D)
 requirements-api.txt       runtime packages for the container (D)
 models/metadata.json       registry: versions and metrics (B; .joblib files not committed)
 scripts/make_fixtures.py   cuts the test sample from raw data (A)

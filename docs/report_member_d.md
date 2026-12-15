@@ -73,8 +73,13 @@ which the API never imports.
 
 | Image | Size |
 |---|---|
-| `Dockerfile.naive` (single stage, full `python:3.11`, all requirements) | **[from CI: run the workflow manually with "measure naive image" ticked]** |
-| `Dockerfile` (multi-stage, slim, API requirements only) | **[from CI]** |
+| `Dockerfile.naive` (single stage, full `python:3.11`, all requirements) | **1,062 MB** |
+| `Dockerfile` (multi-stage, slim, API requirements only) | **178 MB** |
+
+Same code and models (`sha-40bce7d`, CI run #7): the optimised image is
+**83% smaller (6× smaller)**. Most of the saving is the slim base image and
+leaving training-only packages (Prefect, DeepChecks, matplotlib, pyarrow,
+Jupyter dependencies) out of the runtime.
 
 `docker-compose.yml` (bonus) runs the full system locally: the API, a Prefect
 server with its UI, and Postgres as Prefect's database.
@@ -102,7 +107,8 @@ server with its UI, and Postgres as Prefect's database.
 | `docker build` | builds the image with the newly trained models |
 | run container + call API | starts the real image and calls `/health`, both forecasts, a zone and sizing |
 | push to GHCR | tags `latest` and `sha-<commit>` |
-| Render deploy hook | deploys that exact `sha-` tag, if the `RENDER_DEPLOY_HOOK_URL` secret is set |
+| Hugging Face Spaces | points the Space at that exact `sha-` image, if `HF_TOKEN` and `HF_SPACE` are set |
+| Render deploy hook | the same for Render, if `RENDER_DEPLOY_HOOK_URL` is set |
 
 **How a failed DeepChecks run stops deployment:** every step runs in order and a
 failing step ends the job. The integrity gate is a Prefect task that raises on
@@ -118,11 +124,45 @@ pass the `test` job and have one review.
 | Path | Time |
 |---|---|
 | Manual: clone, set up Python, install, download data, train, build, run | **[measure once by hand]** |
-| CI release job, NASA data cached | **[from CI]** |
-| of which Prefect flow (data + training) | **[from CI]** |
-| of which Docker build | **[from CI]** |
+| CI release job, first run on `main` (NASA download + training + build + test + push) | **658 s (11 min)** |
+| of which Prefect flow (NASA data + validation + DeepChecks + training) | 587 s |
+| of which Docker build | 43 s |
+| CI release job, later run (NASA data from cache) | 717 s, incl. ~3 min building the naive image for comparison |
+| of which Prefect flow | **514 s** (73 s faster: the NASA download was skipped thanks to the cache) |
+| of which Docker build | 40 s |
 
 What CI/CD improves: the manual path needs a prepared machine and about a
 dozen commands in the right order; CI runs the same steps identically for every
 merge, with nobody watching, and refuses to ship if any check fails. Caching the
 NASA download and the pip packages makes repeat runs faster than the first.
+
+## Deployment target
+
+The first plan was Render's free web service, which can run a published Docker
+image directly. When the service was created, Render asked for a payment card
+even on the free plan, so the team deploys to **Hugging Face Spaces** instead:
+a free Docker Space (2 vCPU, 16 GB RAM, no card) whose one-line Dockerfile
+(`deploy/huggingface/Dockerfile`) starts *from the image CI published*. CI
+rewrites that line to the release's `sha-` tag and uploads it, so the Space
+always runs the exact image that passed every test. The Render step stays in
+the workflow for teams that add a card.
+
+Vercel was considered and rejected: it runs Python as serverless functions,
+not Docker containers, so the image built and tested by CI would not be what
+runs in production, and the bundle limit leaves little room for scikit-learn,
+LightGBM and a 58 MB model.
+
+## Problems found during integration (for the observations section)
+
+| Problem | Effect if missed | Fix |
+|---|---|---|
+| `metadata.json` committed but `.joblib` files git-ignored | on any fresh machine the registry refused to save new models; the API could not start | a current version whose file is missing counts as no model (PR #4) |
+| `ruff check` failed on `main` | every CI run would fail | one import block sorted |
+| tests could not import `api/` on GitHub's runners | 21 API tests errored in CI only | repo root added to pytest's `pythonpath` |
+| repository Actions token was read-only | image layers uploaded, then the registry denied the push | workflow permissions set to read and write |
+| B's features need 30 days of history, not 7 | forecasts impossible from a 7-day request | the image bundles the latest 60 days per city |
+| sizing re-read the clustering model on each request | slower requests | statistics read once at startup |
+
+A CI helper (`.github/scripts/step.sh`) posts the last 40 lines of any failing
+step as an annotation on the pull request, which is how the import problem was
+diagnosed without opening the raw logs.

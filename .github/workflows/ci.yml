@@ -14,7 +14,10 @@
 #
 # Optional repository secrets (Settings -> Secrets and variables -> Actions):
 #   DISCORD_WEBHOOK_URL     Prefect success/failure alerts from the release run
-#   RENDER_DEPLOY_HOOK_URL  Render deploy hook; without it the deploy step is skipped
+#   HF_TOKEN + HF_SPACE     Hugging Face write token and Space id (user/space-name):
+#                           deploys the released image to a free Docker Space
+#   RENDER_DEPLOY_HOOK_URL  Render deploy hook (Render's free plan needs a card)
+# Without these the deploy steps are skipped; the image is still on GHCR.
 
 name: CI
 
@@ -208,21 +211,42 @@ jobs:
       - name: Push to GitHub Container Registry
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMAGE:$TAG"
-          docker push "$IMAGE:latest"
+          .github/scripts/step.sh "docker push" docker push "$IMAGE:$TAG"
+          .github/scripts/step.sh "docker push latest" docker push "$IMAGE:latest"
+
+      - name: Deploy to Hugging Face Spaces
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ secrets.HF_SPACE }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "HF_TOKEN / HF_SPACE not set: skipping Hugging Face deploy."
+            exit 0
+          fi
+          pip install -q huggingface_hub
+          # pin the Space to the exact image this run tested
+          sed -i "s|^FROM .*|FROM ${IMAGE}:${TAG}|" deploy/huggingface/Dockerfile
+          .github/scripts/step.sh "Hugging Face upload" python -c "
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ['HF_TOKEN'])
+          api.upload_folder(folder_path='deploy/huggingface', repo_id=os.environ['HF_SPACE'],
+                            repo_type='space', commit_message='Deploy ${TAG}')
+          print('deployed', os.environ['HF_SPACE'])
+          "
+          echo "DEPLOYED=Hugging Face (${HF_SPACE}) ${DEPLOYED:+/ $DEPLOYED}" >> "$GITHUB_ENV"
 
       - name: Deploy to Render
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "RENDER_DEPLOY_HOOK_URL not set: skipping deploy (image is on GHCR)."
-            echo "DEPLOYED=skipped" >> "$GITHUB_ENV"
+            echo "RENDER_DEPLOY_HOOK_URL not set: skipping Render deploy."
             exit 0
           fi
           img=$(python -c "import urllib.parse, os; print(urllib.parse.quote(os.environ['IMAGE'] + ':' + os.environ['TAG'], safe=''))")
           curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}&imgURL=${img}"
-          echo "DEPLOYED=triggered" >> "$GITHUB_ENV"
+          echo "DEPLOYED=${DEPLOYED:+$DEPLOYED / }Render" >> "$GITHUB_ENV"
 
       - name: Measure the unoptimised image (manual runs only)
         if: github.event_name == 'workflow_dispatch' && inputs.measure_naive_image
@@ -244,5 +268,5 @@ jobs:
             echo "| Prefect flow (data + training) | ${TRAIN_SECONDS:-?} s |"
             echo "| Docker build | ${BUILD_SECONDS:-?} s |"
             echo "| Release job total | ${total} s |"
-            echo "| Deploy | ${DEPLOYED:-not reached} |"
+            echo "| Deploy | ${DEPLOYED:-none (no deploy secrets set)} |"
           } >> "$GITHUB_STEP_SUMMARY"
