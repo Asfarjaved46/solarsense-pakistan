@@ -84,6 +84,18 @@ def custom_history(clean: pd.DataFrame, days: int = 35) -> list[dict]:
 # --- service endpoints ------------------------------------------------------------
 
 
+def test_home_page_is_served(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    page = response.text
+    # the page only calls endpoints that exist
+    endpoints = ("/zones", "/forecast/irradiance", "/forecast/low-sun", "/size-system")
+    for path in endpoints + ("/size-system/upload",):
+        assert path in page
+    assert "/" not in client.get("/openapi.json").json()["paths"]  # kept out of the API docs
+
+
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
