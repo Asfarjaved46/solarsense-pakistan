@@ -1,211 +1,291 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SolarSense Pakistan: plan and predict your rooftop solar</title>
-<meta name="description" content="Free solar forecasts and system sizing for 30 Pakistani cities, based on NASA satellite data.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='7' fill='%23e8890c'/></svg>">
+<title>SolarSense Pakistan: solar power, made simple</title>
+<meta name="description" content="Free solar forecasts and system sizing for Pakistani homes, based on 40 years of NASA satellite data for 30 cities.">
+<meta name="theme-color" content="#f7f4ee">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='7' fill='%23d97a06'/></svg>">
 <style>
+  /* Colours checked against WCAG 2.2 AA: text >= 4.5:1, UI parts >= 3:1. */
   :root {
     color-scheme: light;
     --bg: #f7f4ee;
     --card: #ffffff;
     --ink: #1f1c17;
-    --muted: #6b6459;
-    --line: #e7e1d6;
-    --sun: #e8890c;
+    --muted: #625b50;
+    --line: #e4ddd0;
+    --field: #8c8476;
+    --sun: #d97a06;
+    --sun-deep: #9a4f00;
     --sun-soft: #fdf1df;
-    --good: #2f7d4f;
+    --sun-text: #7a4205;
+    --good: #1f6b3f;
     --good-soft: #e5f3ea;
-    --warn: #b45309;
+    --warn: #8a3c00;
     --warn-soft: #fdf0dc;
-    --bad: #b42318;
+    --bad: #a3200f;
     --bad-soft: #fdecea;
-    --radius: 14px;
+    --focus: #1d4ed8;
+    --radius: 16px;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; }
+  html[lang=ur] body { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; line-height: 1.9; }
   a { color: inherit; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-
-  header.top { padding: 28px 0 8px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
-  .brand-dot { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #ffc65c, var(--sun)); box-shadow: 0 0 0 5px var(--sun-soft); }
-  h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.02em; margin: 22px 0 8px; max-width: 18em; }
-  .lede { color: var(--muted); margin: 0 0 22px; max-width: 40em; }
-
-  .picker {
-    display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end;
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
-  }
-  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-  .hint { font-weight: 400; color: var(--muted); font-size: 13px; }
-  select, input[type=number], input[type=file] {
-    width: 100%; font: inherit; color: inherit; background: #fff;
-    border: 1px solid #d6cfc2; border-radius: 10px; padding: 10px 12px; min-height: 44px;
-  }
-  input[type=file] { padding: 8px; }
-  select:focus, input:focus, button:focus-visible { outline: 3px solid #f6c27a; outline-offset: 1px; }
-  .btn {
-    font: inherit; font-weight: 600; border: 0; border-radius: 10px; min-height: 44px; padding: 10px 18px;
-    background: var(--ink); color: #fff; cursor: pointer; white-space: nowrap;
-  }
-  .btn:hover { background: #3a342b; }
-  .btn[disabled] { opacity: .6; cursor: progress; }
-
-  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; margin: 16px 0; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
-  .card h2 { font-size: 18px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .card .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
-
-  .big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .big .num { font-size: 48px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; }
-  .big .unit { font-size: 16px; color: var(--muted); }
-  .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0 0; }
-  .fact { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
-  .fact .k { font-size: 13px; color: var(--muted); }
-  .fact .v { font-weight: 650; font-size: 17px; }
-
-  .banner { display: flex; gap: 12px; align-items: flex-start; border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
-  .banner .icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; }
-  .banner.good { background: var(--good-soft); }
-  .banner.good .icon { background: var(--good); }
-  .banner.warn { background: var(--warn-soft); }
-  .banner.warn .icon { background: var(--warn); }
-  .banner strong { display: block; }
-  .banner p { margin: 2px 0 0; font-size: 14px; }
-
-  .meter { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 6px; }
-  .meter span { display: block; height: 100%; background: var(--warn); }
-
-  .zone-tag { display: inline-block; background: var(--sun-soft); color: #8a4b05; font-weight: 650; font-size: 14px; padding: 4px 10px; border-radius: 99px; }
-  .chart { width: 100%; height: auto; display: block; margin-top: 12px; }
-  .chart text { font: 11px system-ui, sans-serif; fill: var(--muted); }
-  .chart .val { fill: var(--ink); font-weight: 600; }
-
-  .size-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .row-inline { display: flex; gap: 8px; }
-  .row-inline select { width: 92px; flex: none; }
-  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 15px; margin: 0; cursor: pointer; }
-  .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ink); }
-  .tabs { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 14px; }
-  .tabs button { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: transparent; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); }
-  .tabs button[aria-selected=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-  .actions { display: flex; justify-content: flex-end; align-items: end; }
-
-  .result { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
-  .result-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .note { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
-
-  .error { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
-  .loading { color: var(--muted); font-size: 14px; }
-  .skeleton { background: linear-gradient(90deg, #f0ebe2 25%, #f8f5ef 50%, #f0ebe2 75%); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 8px; height: 18px; margin: 8px 0; }
-  @keyframes sh { to { background-position: -200% 0; } }
-  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
-
-  footer { color: var(--muted); font-size: 13px; padding: 12px 0 36px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+  .skip { position: absolute; inset-inline-start: 12px; top: -60px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 8px; z-index: 10; }
+  .skip:focus { top: 12px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   [hidden] { display: none !important; }
 
-  @media (max-width: 820px) {
-    .grid { grid-template-columns: 1fr; }
-    .size-form { grid-template-columns: 1fr; }
-    .result-grid { grid-template-columns: repeat(2, 1fr); }
+  /* header */
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .brand-dot { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #ffc65c, var(--sun)); box-shadow: 0 0 0 5px var(--sun-soft); flex: none; }
+  .lang { font: inherit; font-size: 16px; font-weight: 600; background: var(--card); border: 1px solid var(--field); border-radius: 99px; padding: 6px 16px; min-height: 44px; cursor: pointer; }
+  h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; letter-spacing: -0.02em; margin: 14px 0 8px; }
+  html[lang=ur] h1 { letter-spacing: 0; line-height: 1.6; }
+  .lede { color: var(--muted); margin: 0 0 26px; max-width: 38em; }
+
+  /* path chooser */
+  .choose-label { font-weight: 700; margin: 0 0 10px; }
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .path { text-align: start; font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line);
+    border-radius: var(--radius); padding: 18px; cursor: pointer; display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: start; min-height: 44px; }
+  .path:hover { border-color: var(--field); }
+  .path[aria-selected=true] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
+  .path .ico { width: 52px; height: 52px; border-radius: 14px; background: var(--sun-soft); display: grid; place-items: center; }
+  .path strong { display: block; font-size: 19px; margin-bottom: 2px; }
+  .path span.d { color: var(--muted); font-size: 15px; }
+
+  /* panels and forms */
+  .panel { margin: 22px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card + .card, #haveOut .card:first-child, #planOut .card:first-child { margin-top: 14px; }
+  h2 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  html[lang=ur] h2 { letter-spacing: 0; }
+  h3 { font-size: 18px; margin: 0 0 8px; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 16px; }
+  .form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 16px; }
+  .form .full { grid-column: 1 / -1; }
+  .field label, .field legend { display: block; font-weight: 650; margin-bottom: 6px; padding: 0; }
+  .hint { display: block; color: var(--muted); font-size: 14.5px; margin: -2px 0 8px; }
+  .err { display: block; color: var(--bad); font-size: 14.5px; font-weight: 600; margin-top: 6px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  select, input[type=number], input[type=file] { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; min-height: 48px; }
+  input[type=file] { padding: 9px; font-size: 15px; }
+  [aria-invalid=true] { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
+  .with-unit { display: flex; gap: 8px; align-items: stretch; }
+  .with-unit .unit-tag { display: grid; place-items: center; padding: 0 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
+  .with-unit select { width: auto; flex: none; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .choice { display: flex; gap: 12px; align-items: center; border: 1px solid var(--field); border-radius: 12px; padding: 12px 14px; cursor: pointer; min-height: 48px; background: #fff; }
+  .choice:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; background: #fffdf8; }
+  .field .choice { display: flex; margin: 0; font-weight: 500; }
+  .choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); flex: none; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  details { border-top: 1px solid var(--line); padding-top: 12px; }
+  summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  details[open] summary { margin-bottom: 10px; }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 12px; min-height: 52px; padding: 12px 22px; background: var(--ink); color: #fff; cursor: pointer; }
+  .btn:hover { background: #3a342b; }
+  .btn[disabled] { opacity: .65; cursor: progress; }
+  .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .status { color: var(--muted); font-size: 15px; }
+
+  /* results */
+  .result:focus { outline: none; }
+  .date-chip { display: inline-block; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 4px; }
+  .big .num { font-size: clamp(40px, 7vw, 56px); font-weight: 750; letter-spacing: -0.03em; line-height: 1.05; }
+  html[lang=ur] .big .num { letter-spacing: 0; }
+  .big .unit { font-size: 17px; color: var(--muted); }
+  .compare { font-size: 16px; margin: 4px 0 0; }
+  .banner { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; border-radius: 12px; padding: 14px; margin-top: 16px; }
+  .banner .icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; }
+  .banner strong { display: block; font-size: 17px; }
+  .banner p { margin: 2px 0 0; font-size: 15.5px; }
+  .banner.good { background: var(--good-soft); } .banner.good strong { color: var(--good); } .banner.good .icon { background: var(--good); }
+  .banner.warn { background: var(--warn-soft); } .banner.warn strong { color: var(--warn); } .banner.warn .icon { background: var(--warn); }
+  ul.tips, ol.steps { margin: 6px 0 0; padding-inline-start: 22px; }
+  ul.tips li, ol.steps li { margin: 7px 0; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .fact { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
+  .fact .k { font-size: 14px; color: var(--muted); }
+  .fact .v { font-weight: 700; font-size: 18px; }
+  .meter { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 8px; }
+  .meter span { display: block; height: 100%; background: var(--good); }
+  .zone-tag { display: inline-block; background: var(--sun-soft); color: var(--sun-text); font-weight: 650; font-size: 14.5px; padding: 4px 12px; border-radius: 99px; }
+  .chart { width: 100%; height: auto; display: block; margin-top: 10px; direction: ltr; }
+  .chart text { font: 12px system-ui, sans-serif; fill: var(--muted); }
+  .chart .val { fill: var(--ink); font-weight: 700; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; vertical-align: middle; margin-inline-end: 6px; }
+  .tech { font-size: 15px; color: var(--muted); }
+  .tech dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
+  .tech dt { font-weight: 600; }
+  .tech dd { margin: 0; }
+  .error { background: var(--bad-soft); color: var(--bad); border-radius: 12px; padding: 12px 14px; font-weight: 600; margin-top: 14px; }
+
+  footer { color: var(--muted); font-size: 14px; padding: 18px 0 40px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 28px; }
+
+  @media (max-width: 760px) {
+    body { font-size: 16.5px; }
+    .paths, .form, .facts, .choices { grid-template-columns: 1fr; }
+    .path { grid-template-columns: 44px 1fr; padding: 16px; }
+    .path .ico { width: 44px; height: 44px; }
+    .card { padding: 18px; }
+    .btn { width: 100%; }
   }
-  @media (max-width: 560px) {
-    .picker { grid-template-columns: 1fr; }
-    .big .num { font-size: 40px; }
-  }
+  @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#main" data-t="skip">Skip to main content</a>
 <div class="wrap">
-  <header class="top">
-    <div class="brand"><span class="brand-dot" aria-hidden="true"></span> SolarSense Pakistan</div>
-    <h1>How much power will your solar panels make?</h1>
-    <p class="lede">Pick your city to see the next-day solar forecast, how sunny your city is through the year, and what size system fits your home. Based on 40 years of NASA satellite data.</p>
+  <header class="bar">
+    <a class="brand" href="#"><span class="brand-dot" aria-hidden="true"></span><span data-t="brand">SolarSense Pakistan</span></a>
+    <button class="lang" id="langBtn" type="button" lang="ur" aria-label="اردو میں دیکھیں">اردو</button>
   </header>
 
-  <form class="picker" id="pickerForm" aria-label="Your city and system">
-    <div>
-      <label for="city">Your city</label>
-      <select id="city" required><option>Loading cities…</option></select>
-    </div>
-    <div>
-      <label for="kw">Your system size (kW) <span class="hint">0 if none yet</span></label>
-      <input id="kw" type="number" min="0" max="1000" step="0.5" value="5" inputmode="decimal">
-    </div>
-    <button class="btn" type="submit" id="go">Show forecast</button>
-  </form>
+  <main id="main" tabindex="-1">
+    <h1 data-t="h1">Solar power, made simple</h1>
+    <p class="lede" data-t="lede">Free, clear answers for Pakistani homes, based on 40 years of NASA satellite data for 30 cities.</p>
 
-  <div class="grid">
-    <!-- Next-day forecast -->
-    <section class="card" aria-labelledby="fcTitle">
-      <h2 id="fcTitle">Next-day forecast</h2>
-      <p class="sub" id="fcDate">&nbsp;</p>
-      <div id="fcBody" aria-live="polite">
-        <div class="skeleton" style="height:48px;width:60%"></div>
-        <div class="skeleton"></div><div class="skeleton" style="width:80%"></div>
+    <p class="choose-label" id="chooseLabel" data-t="choose">What would you like to do?</p>
+    <div class="paths" role="tablist" aria-labelledby="chooseLabel">
+      <button class="path" type="button" role="tab" id="tab-have" aria-controls="panel-have" aria-selected="false">
+        <span class="ico" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#9a4f00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22 L10 12 H26 L20 22 Z"/><path d="M15 12 L9 22 M21 12 L15 22 M7 17 H23"/><path d="M14 22 V27 M10 27 H18"/></svg>
+        </span>
+        <span><strong data-t="have_title">I already have solar</strong><span class="d" data-t="have_desc">See how much power your panels will make on the next day, and what to expect through the year.</span></span>
+      </button>
+      <button class="path" type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false">
+        <span class="ico" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#9a4f00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 L16 6 L27 15"/><path d="M8 13 V26 H24 V13"/><path d="M13 26 V19 H19 V26"/><circle cx="25" cy="6" r="2.5"/></svg>
+        </span>
+        <span><strong data-t="plan_title">I'm planning to get solar</strong><span class="d" data-t="plan_desc">Find the right system size for your bill and roof, and whether you need a battery.</span></span>
+      </button>
+    </div>
+
+    <!-- ============ I already have solar ============ -->
+    <section class="panel" id="panel-have" role="tabpanel" aria-labelledby="tab-have" hidden>
+      <div class="card">
+        <h2 data-t="have_form_title">Your system</h2>
+        <p class="sub" data-t="have_form_sub">Two quick questions.</p>
+        <form id="haveForm" class="form" novalidate>
+          <div class="field">
+            <label for="haveCity" data-t="city">Your city</label>
+            <span class="hint" id="haveCityHint" data-t="city_hint">Pick the nearest city if yours isn't listed.</span>
+            <select id="haveCity" class="city-select" aria-describedby="haveCityHint"></select>
+          </div>
+          <div class="field">
+            <label for="kw" data-t="kw">Size of your solar system</label>
+            <span class="hint" id="kwHint" data-t="kw_hint">On your installer's invoice or the inverter, for example 5 kW.</span>
+            <div class="with-unit">
+              <input id="kw" type="number" min="0.5" max="1000" step="0.1" value="5" inputmode="decimal" aria-describedby="kwHint kwErr">
+              <span class="unit-tag" data-t="kw_unit">kW</span>
+            </div>
+            <span class="err" id="kwErr" hidden></span>
+          </div>
+          <div class="full actions">
+            <button class="btn" type="submit" id="haveGo" data-t="have_go">Show my forecast</button>
+            <span class="status" id="haveStatus" role="status"></span>
+          </div>
+        </form>
       </div>
+      <div id="haveOut"></div>
     </section>
 
-    <!-- City profile -->
-    <section class="card" aria-labelledby="zoneTitle">
-      <h2 id="zoneTitle">Sunshine in <span id="zoneCity">your city</span></h2>
-      <p class="sub">Average daily sunlight by month, 1984–2025</p>
-      <div id="zoneBody" aria-live="polite">
-        <div class="skeleton" style="width:50%"></div>
-        <div class="skeleton" style="height:120px"></div>
+    <!-- ============ I'm planning to get solar ============ -->
+    <section class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+      <div class="card">
+        <h2 data-t="plan_form_title">Your home</h2>
+        <p class="sub" data-t="plan_form_sub">Four questions. Keep an electricity bill nearby.</p>
+        <form id="planForm" class="form" novalidate>
+          <div class="field">
+            <label for="planCity" data-t="city">Your city</label>
+            <span class="hint" id="planCityHint" data-t="city_hint">Pick the nearest city if yours isn't listed.</span>
+            <select id="planCity" class="city-select" aria-describedby="planCityHint"></select>
+          </div>
+
+          <div class="field">
+            <label for="roof" data-t="roof">Free, shade-free roof space</label>
+            <span class="hint" id="roofHint" data-t="roof_hint">Each kW of panels needs about 65 sq ft with no shade from walls, water tanks or trees.</span>
+            <div class="with-unit">
+              <input id="roof" type="number" min="1" max="100000" step="1" value="400" inputmode="numeric" aria-describedby="roofHint roofErr">
+              <select id="roofUnit" aria-label="Roof area unit" data-t-label="roof_unit_label">
+                <option value="sqft" data-t="sqft">sq ft</option>
+                <option value="m2" data-t="m2">m²</option>
+              </select>
+            </div>
+            <span class="err" id="roofErr" hidden></span>
+          </div>
+
+          <fieldset class="field full">
+            <legend data-t="usage_legend">How much electricity do you use?</legend>
+            <span class="hint" id="usageHint" data-t="units_hint">Look for “Units consumed” on your bill (LESCO, IESCO, K-Electric and others).</span>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="usage" value="one" checked><span data-t="usage_one">One typical bill</span></label>
+              <label class="choice"><input type="radio" name="usage" value="season"><span data-t="usage_season">A summer and a winter bill</span></label>
+            </div>
+            <div id="usageOne" style="margin-top:12px">
+              <label for="units" class="sr" data-t="units">Units per month</label>
+              <div class="with-unit">
+                <input id="units" type="number" min="1" max="20000" step="1" value="350" inputmode="numeric" aria-describedby="usageHint unitsErr">
+                <span class="unit-tag" data-t="units_month">units / month</span>
+              </div>
+              <span class="err" id="unitsErr" hidden></span>
+            </div>
+            <div id="usageSeason" style="margin-top:12px" hidden>
+              <span class="hint" data-t="season_hint">Summer bills are usually much higher because of fans and ACs. We'll use the average of the two.</span>
+              <div class="row2">
+                <div>
+                  <label for="summer" data-t="summer">Summer bill</label>
+                  <div class="with-unit"><input id="summer" type="number" min="1" max="20000" step="1" inputmode="numeric" placeholder="600" aria-describedby="seasonErr"><span class="unit-tag" data-t="units_word">units</span></div>
+                </div>
+                <div>
+                  <label for="winter" data-t="winter">Winter bill</label>
+                  <div class="with-unit"><input id="winter" type="number" min="1" max="20000" step="1" inputmode="numeric" placeholder="200" aria-describedby="seasonErr"><span class="unit-tag" data-t="units_word">units</span></div>
+                </div>
+              </div>
+              <span class="err" id="seasonErr" hidden></span>
+            </div>
+            <details style="margin-top:14px">
+              <summary data-t="csv_summary">Have many months in a spreadsheet? Upload a CSV instead</summary>
+              <label for="bills" data-t="csv_label">Bills file (CSV)</label>
+              <span class="hint" id="csvHint" data-t="csv_hint">One row per month, in a column named “units” or “kwh”. If you choose a file, we use it instead of the numbers above.</span>
+              <input id="bills" type="file" accept=".csv,text/csv" aria-describedby="csvHint">
+            </details>
+          </fieldset>
+
+          <fieldset class="field full">
+            <legend data-t="backup_legend">How often does your power go out?</legend>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="backup" value="no" checked><span data-t="backup_no">Rarely: I mainly want a lower bill</span></label>
+              <label class="choice"><input type="radio" name="backup" value="yes"><span data-t="backup_yes">Often: I need power during load-shedding</span></label>
+            </div>
+          </fieldset>
+
+          <div class="full actions">
+            <button class="btn" type="submit" id="planGo" data-t="plan_go">Find my system</button>
+            <span class="status" id="planStatus" role="status"></span>
+          </div>
+        </form>
       </div>
+      <div id="planOut"></div>
     </section>
-  </div>
-
-  <!-- Sizing -->
-  <section class="card" aria-labelledby="sizeTitle" style="margin-bottom:16px">
-    <h2 id="sizeTitle">What size system do I need?</h2>
-    <p class="sub">Use the units from your electricity bill. For the most accurate answer, upload several months of bills.</p>
-
-    <div class="tabs" role="tablist" aria-label="How to enter your usage">
-      <button type="button" role="tab" id="tabTyped" aria-selected="true" aria-controls="sizeForm">Type my monthly units</button>
-      <button type="button" role="tab" id="tabUpload" aria-selected="false" aria-controls="sizeForm">Upload my bills (CSV)</button>
-    </div>
-
-    <form id="sizeForm" class="size-form" novalidate>
-      <div id="typedField">
-        <label for="units">Units used per month <span class="hint">(kWh, from your bill)</span></label>
-        <input id="units" type="number" min="1" max="20000" step="1" value="350" inputmode="numeric">
-      </div>
-      <div id="uploadField" hidden>
-        <label for="bills">Bills file <span class="hint">(CSV with a column named "units" or "kwh", one row per month)</span></label>
-        <input id="bills" type="file" accept=".csv,text/csv">
-      </div>
-      <div>
-        <label for="roof">Free roof space</label>
-        <div class="row-inline">
-          <input id="roof" type="number" min="1" max="100000" step="1" value="400" inputmode="numeric">
-          <select id="roofUnit" aria-label="Roof area unit">
-            <option value="sqft" selected>sq ft</option>
-            <option value="m2">m²</option>
-          </select>
-        </div>
-      </div>
-      <div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
-        <label class="check"><input id="backup" type="checkbox"> I want battery backup for load-shedding</label>
-        <div class="actions"><button class="btn" type="submit" id="sizeGo">Size my system</button></div>
-      </div>
-    </form>
-    <div id="sizeOut" aria-live="polite"></div>
-  </section>
+  </main>
 
   <footer>
-    <span>Estimates from NASA POWER satellite data and SolarSense's models. Not a quote: confirm with a certified installer.</span>
-    <span><a href="/docs">API for developers</a></span>
+    <span data-t="disclaimer">Estimates from NASA POWER satellite data and SolarSense's models, not a quote. Confirm with a certified installer.</span>
+    <a href="/docs" data-t="dev">API for developers</a>
   </footer>
 </div>
 
@@ -213,216 +293,486 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const SQFT_PER_M2 = 10.7639;
-  const ROOF_M2_PER_KW = 6; // same as solarsense.sizing.ROOF_M2_PER_KWP
-  let zones = [];
+  const ROOF_M2_PER_KW = 6;           // same as solarsense.sizing.ROOF_M2_PER_KWP
+  const DEFAULT_PR = 0.78;            // same as solarsense.energy.PERFORMANCE_RATIO
 
-  // ---------- helpers ----------
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const fmt = (n, d = 1) => Number(n).toLocaleString("en-PK", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+  // ---------------------------------------------------------------- text (English / Urdu)
+  const T = {
+    en: {
+      skip: "Skip to main content", brand: "SolarSense Pakistan",
+      h1: "Solar power, made simple",
+      lede: "Free, clear answers for Pakistani homes, based on 40 years of NASA satellite data for 30 cities.",
+      choose: "What would you like to do?",
+      have_title: "I already have solar", have_desc: "See how much power your panels will make on the next day, and what to expect through the year.",
+      plan_title: "I'm planning to get solar", plan_desc: "Find the right system size for your bill and roof, and whether you need a battery.",
+      have_form_title: "Your system", have_form_sub: "Two quick questions.",
+      plan_form_title: "Your home", plan_form_sub: "Four questions. Keep an electricity bill nearby.",
+      city: "Your city", city_hint: "Pick the nearest city if yours isn't listed.",
+      kw: "Size of your solar system", kw_hint: "On your installer's invoice or the inverter, for example 5 kW.", kw_unit: "kW",
+      have_go: "Show my forecast", plan_go: "Find my system",
+      roof: "Free, shade-free roof space", roof_hint: "Each kW of panels needs about 65 sq ft with no shade from walls, water tanks or trees.",
+      roof_unit_label: "Roof area unit", sqft: "sq ft", m2: "m²",
+      usage_legend: "How much electricity do you use?",
+      units_hint: "Look for “Units consumed” on your bill (LESCO, IESCO, K-Electric and others).",
+      usage_one: "One typical bill", usage_season: "A summer and a winter bill",
+      units: "Units per month", units_month: "units / month", units_word: "units",
+      season_hint: "Summer bills are usually much higher because of fans and ACs. We'll use the average of the two.",
+      summer: "Summer bill", winter: "Winter bill",
+      csv_summary: "Have many months in a spreadsheet? Upload a CSV instead", csv_label: "Bills file (CSV)",
+      csv_hint: "One row per month, in a column named “units” or “kwh”. If you choose a file, we use it instead of the numbers above.",
+      backup_legend: "How often does your power go out?",
+      backup_no: "Rarely: I mainly want a lower bill", backup_yes: "Often: I need power during load-shedding",
+      disclaimer: "Estimates from NASA POWER satellite data and SolarSense's models, not a quote. Confirm with a certified installer.",
+      dev: "API for developers",
+      loading_cities: "Loading cities…", working: "Working…",
+      waking: "Waking up the service. The first answer can take up to a minute.",
+      fc_title: "Your next-day forecast",
+      fc_date: "For {date}, the day after our latest satellite data",
+      fc_unit: "units (kWh)", fc_from: "expected from your {kw} kW system",
+      cmp_better: "Better than a normal {month} day for your system (about {n} units).",
+      cmp_normal: "About the same as a normal {month} day for your system (about {n} units).",
+      cmp_less: "About {pct}% less than a normal {month} day for your system (about {n} units).",
+      low_title: "Low-sun day likely ({p} chance)", low_body: "Clouds, fog or haze will cut your solar power.",
+      good_title: "Good solar day expected", good_body: "Only a {p} chance of a low-sun day.",
+      tips_title: "What to do",
+      tips_low: ["Run the washing machine, iron and water motor between 11 am and 2 pm, when the sun is strongest.", "Spread heavy appliances out instead of running them together.", "Keep the grid or your battery ready for the evening."],
+      tips_good: ["Run heavy appliances (washing machine, iron, water motor, AC) between 10 am and 3 pm.", "If you have a battery, let it charge fully before sunset.", "Dust lowers output, so keep the panels clean."],
+      year_title: "Your system through the year",
+      year_sub_have: "Average units per day your {kw} kW system makes in each month in {city}.",
+      year_sub_plan: "Average units per day this system makes in each month. The dashed line is your average daily use.",
+      legend_solar: "Solar units per day", legend_use: "Your use per day", legend_now: "Forecast month",
+      zone_line: "{city}'s solar climate: {zone}", lowdays: "about {n} low-sun days a year",
+      tech: "Technical details",
+      t_irr: "Sunlight on panels", t_prob: "Low-sun probability", t_data: "Data up to", t_model: "Model versions", t_avg: "City average sunlight", t_kwh_m2: "kWh/m² per day",
+      plan_title_r: "Your recommended system",
+      plan_unit: "kW system", plan_panels: "{n} panels of {w} W",
+      f_makes: "Solar units a month", f_makes_v: "about {n}",
+      f_covers: "Your bill covered", f_roof: "Roof used", f_roof_v: "about {n} of {m} sq ft",
+      plan_basis_bills: "Based on the average of your {n} bills: {u} units a month.",
+      plan_basis_season: "Based on the average of your summer and winter bills: {u} units a month.",
+      plan_capped: "Your roof is the limit. Covering all your use would need {need} kW, but {fit} kW fits. Solar will still cover about {p} of your use.",
+      batt_yes_title: "Add a {kwh} kWh battery",
+      batt_backup: "You lose power often, and this size covers your typical evening use during load-shedding.",
+      batt_city: "{city} has many low-sun days, so a battery keeps you covered when the sun is weak.",
+      batt_both: "You lose power often and {city} has many low-sun days. This size covers your typical evening use.",
+      batt_no_title: "No battery needed",
+      batt_no_body: "A grid-connected system without a battery is the cheapest choice for you. The grid covers nights and cloudy days.",
+      steps_title: "Next steps",
+      steps: ["Get quotes from 2 or 3 installers certified by the Alternative Energy Development Board (AEDB).", "Show them this result and compare quotes for the same number of panels and a matching inverter.", "Before you buy, ask your electricity company (DISCO) about its current rules for connecting solar to the grid."],
+      e_kw: "Enter your system size in kW, for example 5.",
+      e_roof: "Enter your free roof space, for example 400.",
+      e_units: "Enter the units from your bill, for example 350.",
+      e_season: "Enter the units from both a summer and a winter bill.",
+      e_net: "Can't reach SolarSense. Check your internet connection and try again.",
+      e_server: "SolarSense couldn't use that: {d}",
+      e_generic: "Something went wrong. Please try again.",
+      months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+      locale: "en-GB", lang_switch: "اردو", lang_switch_label: "اردو میں دیکھیں",
+      title: "SolarSense Pakistan: solar power, made simple",
+    },
+    ur: {
+      skip: "مرکزی مواد پر جائیں", brand: "سولرسینس پاکستان",
+      h1: "سولر بجلی، آسان زبان میں",
+      lede: "پاکستانی گھروں کے لیے مفت اور واضح جواب، ناسا کے 30 شہروں کے 40 سال کے سیٹلائٹ ڈیٹا کی بنیاد پر۔",
+      choose: "آپ کیا کرنا چاہتے ہیں؟",
+      have_title: "میرے پاس سولر لگا ہوا ہے", have_desc: "دیکھیں کہ اگلے دن آپ کے پینل کتنی بجلی بنائیں گے، اور سال بھر کیا توقع رکھیں۔",
+      plan_title: "میں سولر لگوانا چاہتا ہوں", plan_desc: "اپنے بل اور چھت کے مطابق صحیح سسٹم کا سائز جانیں، اور یہ کہ بیٹری چاہیے یا نہیں۔",
+      have_form_title: "آپ کا سسٹم", have_form_sub: "صرف دو سوال۔",
+      plan_form_title: "آپ کا گھر", plan_form_sub: "چار سوال۔ بجلی کا بل پاس رکھیں۔",
+      city: "آپ کا شہر", city_hint: "اگر آپ کا شہر فہرست میں نہیں تو قریب ترین شہر چنیں۔",
+      kw: "آپ کے سولر سسٹم کا سائز", kw_hint: "انسٹالر کی رسید یا انورٹر پر لکھا ہوتا ہے، مثلاً 5 کلوواٹ۔", kw_unit: "کلوواٹ",
+      have_go: "میری پیشگوئی دکھائیں", plan_go: "میرا سسٹم بتائیں",
+      roof: "چھت کی خالی جگہ جہاں سایہ نہ ہو", roof_hint: "ہر کلوواٹ پینل کو تقریباً 65 مربع فٹ جگہ چاہیے جہاں دیوار، ٹینکی یا درخت کا سایہ نہ ہو۔",
+      roof_unit_label: "چھت کے رقبے کی اکائی", sqft: "مربع فٹ", m2: "مربع میٹر",
+      usage_legend: "آپ کتنی بجلی استعمال کرتے ہیں؟",
+      units_hint: "اپنے بل پر \"استعمال شدہ یونٹ\" دیکھیں (لیسکو، آئیسکو، کے الیکٹرک وغیرہ)۔",
+      usage_one: "ایک عام مہینے کا بل", usage_season: "گرمیوں اور سردیوں کا ایک ایک بل",
+      units: "ماہانہ یونٹ", units_month: "یونٹ / ماہانہ", units_word: "یونٹ",
+      season_hint: "گرمیوں میں پنکھوں اور اے سی کی وجہ سے بل عموماً کافی زیادہ ہوتا ہے۔ ہم دونوں کی اوسط لیں گے۔",
+      summer: "گرمیوں کا بل", winter: "سردیوں کا بل",
+      csv_summary: "کئی مہینوں کا ریکارڈ اسپریڈشیٹ میں ہے؟ اس کی بجائے CSV فائل اپلوڈ کریں", csv_label: "بلوں کی فائل (CSV)",
+      csv_hint: "ہر مہینے کی ایک قطار، \"units\" یا \"kwh\" نام کے کالم میں۔ فائل چنیں گے تو اوپر والے نمبروں کی بجائے فائل استعمال ہو گی۔",
+      backup_legend: "آپ کے ہاں بجلی کتنی بار جاتی ہے؟",
+      backup_no: "کم ہی: مجھے بس بل کم کرنا ہے", backup_yes: "اکثر: مجھے لوڈشیڈنگ میں بھی بجلی چاہیے",
+      disclaimer: "یہ ناسا پاور سیٹلائٹ ڈیٹا اور سولرسینس ماڈلز کے اندازے ہیں، قیمت کی پیشکش نہیں۔ کسی مستند انسٹالر سے تصدیق کریں۔",
+      dev: "ڈیولپرز کے لیے API",
+      loading_cities: "شہر لوڈ ہو رہے ہیں…", working: "حساب ہو رہا ہے…",
+      waking: "سروس جاگ رہی ہے۔ پہلا جواب آنے میں ایک منٹ تک لگ سکتا ہے۔",
+      fc_title: "اگلے دن کی پیشگوئی",
+      fc_date: "{date} کے لیے، ہمارے تازہ ترین سیٹلائٹ ڈیٹا کے اگلے دن",
+      fc_unit: "یونٹ", fc_from: "آپ کے {kw} کلوواٹ سسٹم سے متوقع",
+      cmp_better: "آپ کے سسٹم کے لیے {month} کے عام دن سے بہتر (عام دن: تقریباً {n} یونٹ)۔",
+      cmp_normal: "آپ کے سسٹم کے لیے {month} کے عام دن جتنا (تقریباً {n} یونٹ)۔",
+      cmp_less: "آپ کے سسٹم کے لیے {month} کے عام دن سے تقریباً {pct}% کم (عام دن: تقریباً {n} یونٹ)۔",
+      low_title: "کم دھوپ والا دن متوقع ({p} امکان)", low_body: "بادل، دھند یا اسموگ کی وجہ سے سولر بجلی کم بنے گی۔",
+      good_title: "اچھی دھوپ کا دن متوقع", good_body: "کم دھوپ والے دن کا امکان صرف {p} ہے۔",
+      tips_title: "کیا کریں",
+      tips_low: ["واشنگ مشین، استری اور پانی کی موٹر صبح 11 سے دوپہر 2 بجے کے درمیان چلائیں، جب دھوپ سب سے تیز ہو۔", "بھاری آلات ایک ساتھ چلانے کی بجائے باری باری چلائیں۔", "شام کے لیے گرڈ یا بیٹری کا انتظام رکھیں۔"],
+      tips_good: ["بھاری آلات (واشنگ مشین، استری، موٹر، اے سی) صبح 10 سے سہ پہر 3 بجے کے درمیان چلائیں۔", "اگر بیٹری ہے تو غروبِ آفتاب سے پہلے اسے پوری چارج ہونے دیں۔", "گرد سے بجلی کم بنتی ہے، اس لیے پینل صاف رکھیں۔"],
+      year_title: "سال بھر آپ کا سسٹم",
+      year_sub_have: "{city} میں ہر مہینے آپ کا {kw} کلوواٹ سسٹم روزانہ اوسطاً کتنے یونٹ بناتا ہے۔",
+      year_sub_plan: "ہر مہینے یہ سسٹم روزانہ اوسطاً کتنے یونٹ بناتا ہے۔ ڈیش والی لکیر آپ کا روزانہ اوسط استعمال ہے۔",
+      legend_solar: "روزانہ سولر یونٹ", legend_use: "آپ کا روزانہ استعمال", legend_now: "پیشگوئی کا مہینہ",
+      zone_line: "{city} کی سولر آب و ہوا: {zone}", lowdays: "سال میں تقریباً {n} دن کم دھوپ والے",
+      tech: "تکنیکی تفصیل",
+      t_irr: "پینلز پر دھوپ", t_prob: "کم دھوپ کا امکان", t_data: "ڈیٹا کب تک", t_model: "ماڈل ورژن", t_avg: "شہر کی اوسط دھوپ", t_kwh_m2: "کلوواٹ آور فی مربع میٹر روزانہ",
+      plan_title_r: "آپ کے لیے تجویز کردہ سسٹم",
+      plan_unit: "کلوواٹ سسٹم", plan_panels: "{w} واٹ کے {n} پینل",
+      f_makes: "ماہانہ سولر یونٹ", f_makes_v: "تقریباً {n}",
+      f_covers: "بل کا کتنا حصہ", f_roof: "چھت کی جگہ", f_roof_v: "{m} میں سے تقریباً {n} مربع فٹ",
+      plan_basis_bills: "آپ کے {n} بلوں کی اوسط کی بنیاد پر: ماہانہ {u} یونٹ۔",
+      plan_basis_season: "گرمیوں اور سردیوں کے بل کی اوسط کی بنیاد پر: ماہانہ {u} یونٹ۔",
+      plan_capped: "آپ کی چھت کی جگہ کم ہے۔ پورے استعمال کے لیے {need} کلوواٹ چاہیے، مگر صرف {fit} کلوواٹ لگ سکتا ہے۔ پھر بھی سولر آپ کے استعمال کا تقریباً {p} پورا کرے گا۔",
+      batt_yes_title: "{kwh} کلوواٹ آور کی بیٹری لگوائیں",
+      batt_backup: "آپ کے ہاں بجلی اکثر جاتی ہے، اور یہ سائز لوڈشیڈنگ میں شام کا عام استعمال چلا لے گا۔",
+      batt_city: "{city} میں کم دھوپ والے دن زیادہ ہوتے ہیں، اس لیے بیٹری کمزور دھوپ میں بھی ساتھ دے گی۔",
+      batt_both: "آپ کے ہاں بجلی اکثر جاتی ہے اور {city} میں کم دھوپ والے دن زیادہ ہیں۔ یہ سائز شام کا عام استعمال چلا لے گا۔",
+      batt_no_title: "بیٹری کی ضرورت نہیں",
+      batt_no_body: "آپ کے لیے بیٹری کے بغیر گرڈ سے جڑا سسٹم سب سے سستا ہے۔ رات اور ابر آلود دنوں میں گرڈ بجلی دے گا۔",
+      steps_title: "اگلے قدم",
+      steps: ["آلٹرنیٹو انرجی ڈیولپمنٹ بورڈ (AEDB) سے تصدیق شدہ 2 یا 3 انسٹالرز سے قیمت لیں۔", "انہیں یہ نتیجہ دکھائیں اور اتنے ہی پینلز اور مناسب انورٹر کی قیمتوں کا موازنہ کریں۔", "خریدنے سے پہلے اپنی بجلی کمپنی (ڈسکو) سے سولر کو گرڈ سے جوڑنے کے موجودہ قواعد پوچھیں۔"],
+      e_kw: "اپنے سسٹم کا سائز کلوواٹ میں لکھیں، مثلاً 5۔",
+      e_roof: "چھت کی خالی جگہ لکھیں، مثلاً 400۔",
+      e_units: "اپنے بل سے یونٹ لکھیں، مثلاً 350۔",
+      e_season: "گرمیوں اور سردیوں، دونوں بلوں کے یونٹ لکھیں۔",
+      e_net: "سولرسینس سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔",
+      e_server: "سولرسینس یہ معلومات استعمال نہیں کر سکا: {d}",
+      e_generic: "کچھ غلط ہو گیا۔ براہِ کرم دوبارہ کوشش کریں۔",
+      months: ["جنوری","فروری","مارچ","اپریل","مئی","جون","جولائی","اگست","ستمبر","اکتوبر","نومبر","دسمبر"],
+      locale: "ur-PK", lang_switch: "English", lang_switch_label: "View in English",
+      title: "سولرسینس پاکستان: سولر بجلی، آسان زبان میں",
+    },
+  };
+  const UR_NAMES = {
+    Abbottabad: "ایبٹ آباد", Bahawalpur: "بہاولپور", Chitral: "چترال", "Dera Ghazi Khan": "ڈیرہ غازی خان",
+    "Dera Ismail Khan": "ڈیرہ اسماعیل خان", Faisalabad: "فیصل آباد", Gilgit: "گلگت", Gwadar: "گوادر",
+    Hyderabad: "حیدرآباد", Islamabad: "اسلام آباد", Jacobabad: "جیکب آباد", Karachi: "کراچی", Khuzdar: "خضدار",
+    Lahore: "لاہور", Larkana: "لاڑکانہ", Mingora: "مینگورہ", Mirpur: "میرپور", Mithi: "مٹھی", Multan: "ملتان",
+    Muzaffarabad: "مظفرآباد", Nawabshah: "نوابشاہ", Nokkundi: "نوکنڈی", Peshawar: "پشاور", Quetta: "کوئٹہ",
+    Sialkot: "سیالکوٹ", Sibi: "سبی", Skardu: "سکردو", Sukkur: "سکھر", Turbat: "تربت", Zhob: "ژوب",
+    Punjab: "پنجاب", Sindh: "سندھ", "Khyber Pakhtunkhwa": "خیبر پختونخوا", Balochistan: "بلوچستان",
+    "Gilgit-Baltistan": "گلگت بلتستان", "Islamabad Capital Territory": "اسلام آباد", "Azad Kashmir": "آزاد کشمیر",
+    "Azad Jammu and Kashmir": "آزاد جموں و کشمیر", AJK: "آزاد کشمیر", ICT: "اسلام آباد",
+    "Moderate sun, seasonal climate": "معتدل دھوپ، موسمی آب و ہوا",
+    "Cool north, seasonal mountains": "ٹھنڈا شمال، موسمی پہاڑی علاقہ",
+    "High sun, hot arid plains": "تیز دھوپ، گرم خشک میدان",
+  };
+  const nm = (s) => (lang === "ur" && UR_NAMES[s]) || s;
+  const MSHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let lang = "en";
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked: fine */ } },
+  };
+  const t = (key, vars = {}) => {
+    let s = T[lang][key] ?? T.en[key] ?? key;
+    if (typeof s !== "string") return s;
+    for (const [k, v] of Object.entries(vars)) s = s.replaceAll("{" + k + "}", v);
+    return s;
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (n, d = 1) => Number(n).toLocaleString("en-PK", { maximumFractionDigits: d });
   const pct = (p) => Math.round(p * 100) + "%";
-  const longDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const longDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(t("locale"), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const last = { have: null, plan: null };
 
-  // Turn FastAPI errors (422 lists, 400/404 strings) into one plain sentence.
-  function plainError(body, status) {
-    const names = { monthly_kwh: "Monthly units", roof_m2: "Roof space", kwp: "System size", city: "City", file: "Bills file" };
-    if (body && Array.isArray(body.detail)) {
-      return body.detail.map((d) => {
-        const field = names[d.loc?.[d.loc.length - 1]] || "A value";
-        return `${field}: ${d.msg.replace(/^Value error, /, "").toLowerCase()}.`;
-      }).join(" ");
-    }
-    if (body && typeof body.detail === "string") return body.detail.charAt(0).toUpperCase() + body.detail.slice(1) + ".";
-    return `Something went wrong (error ${status}). Please try again.`;
+  function applyLanguage(next) {
+    lang = next;
+    store.set("ss-lang", lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+    document.querySelectorAll("[data-t-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tLabel)));
+    const b = $("langBtn");
+    b.textContent = t("lang_switch");
+    b.lang = lang === "ur" ? "en" : "ur";
+    b.setAttribute("aria-label", t("lang_switch_label"));
+    document.title = t("title");
+    fillCities(document.querySelector(".city-select")?.value || store.get("ss-city") || "Lahore");
+    if (last.have) renderHave(last.have);
+    if (last.plan) renderPlan(last.plan);
   }
+  $("langBtn").addEventListener("click", () => applyLanguage(lang === "en" ? "ur" : "en"));
 
+  // ---------------------------------------------------------------- API
+  class ApiError extends Error {}
+  function serverMessage(body) {
+    const names = { monthly_kwh: "monthly units", roof_m2: "roof space", kwp: "system size", city: "city", file: "bills file" };
+    if (body && Array.isArray(body.detail)) return body.detail.map((d) => `${names[d.loc?.[d.loc.length - 1]] || "value"}: ${String(d.msg).replace(/^Value error, /, "")}`).join("; ");
+    if (body && typeof body.detail === "string") return body.detail;
+    return null;
+  }
   async function api(path, options = {}) {
     let res;
-    try {
-      res = await fetch(path, options);
-    } catch {
-      throw new Error("Can't reach SolarSense right now. Check your internet connection and try again.");
-    }
+    try { res = await fetch(path, options); } catch { throw new ApiError(t("e_net")); }
     const body = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(plainError(body, res.status));
+    if (!res.ok) { const m = serverMessage(body); throw new ApiError(m ? t("e_server", { d: m }) : t("e_generic")); }
     return body;
   }
   const postJSON = (path, data) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const zoneCache = {};
+  const getZone = (city) => (zoneCache[city] ||= api("/zones/" + encodeURIComponent(city)).catch((e) => { delete zoneCache[city]; throw e; }));
+
+  // Visibility of system status: busy button, status text, cold-start notice.
+  async function busy(btn, statusEl, work) {
+    btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = t("working");
+    statusEl.textContent = "";
+    const timer = setTimeout(() => { statusEl.textContent = t("waking"); }, 3500);
+    try { return await work(); }
+    finally { clearTimeout(timer); statusEl.textContent = ""; btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = t(btn.dataset.t); }
+  }
+  function showResult(container, html) {
+    container.innerHTML = html;
+    const head = container.querySelector(".result");
+    if (!head) return;
+    head.focus({ preventScroll: true });
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    head.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  }
   const errorBox = (msg) => `<div class="error" role="alert">${esc(msg)}</div>`;
 
-  // Free hosting sleeps when idle: tell people why the first load is slow.
-  function slowNotice(el) {
-    return setTimeout(() => {
-      if (el.querySelector(".skeleton")) el.insertAdjacentHTML("beforeend", '<p class="loading">Waking up the service, this can take up to a minute the first time…</p>');
-    }, 4000);
+  // Inline validation: message under the field, field marked invalid.
+  function fieldError(input, errEl, msg) {
+    (Array.isArray(input) ? input : [input]).forEach((i) => i.setAttribute("aria-invalid", msg ? "true" : "false"));
+    errEl.hidden = !msg; errEl.textContent = msg || "";
+    return !msg;
   }
+  const positive = (el) => { const v = Number(el.value); return el.value.trim() !== "" && Number.isFinite(v) && v > 0 ? v : null; };
 
-  // ---------- cities ----------
+  // ---------------------------------------------------------------- cities
   async function loadCities() {
-    zones = await api("/zones");
+    const selects = document.querySelectorAll(".city-select");
+    selects.forEach((s) => { s.innerHTML = `<option>${esc(t("loading_cities"))}</option>`; s.disabled = true; });
+    cityList = await api("/zones");
+    const saved = store.get("ss-city");
+    fillCities(cityList.some((z) => z.city === saved) ? saved : "Lahore");
+    selects.forEach((s) => {
+      s.disabled = false;
+      s.addEventListener("change", () => { store.set("ss-city", s.value); selects.forEach((o) => { o.value = s.value; }); });
+    });
+  }
+  let cityList = null;
+  function fillCities(pick) {
+    if (!cityList) return;
     const byProvince = {};
-    for (const z of zones) (byProvince[z.province] ||= []).push(z.city);
-    const sel = $("city");
-    sel.innerHTML = Object.keys(byProvince).sort().map((p) =>
-      `<optgroup label="${esc(p)}">${byProvince[p].sort().map((c) => `<option>${esc(c)}</option>`).join("")}</optgroup>`
-    ).join("");
-    const saved = (() => { try { return localStorage.getItem("ss-city"); } catch { return null; } })();
-    sel.value = zones.some((z) => z.city === saved) ? saved : (zones.some((z) => z.city === "Lahore") ? "Lahore" : zones[0].city);
+    for (const z of cityList) (byProvince[z.province] ||= []).push(z.city);
+    const html = Object.keys(byProvince).sort().map((p) => `<optgroup label="${esc(nm(p))}">${byProvince[p].sort().map((c) => `<option value="${esc(c)}">${esc(nm(c))}</option>`).join("")}</optgroup>`).join("");
+    document.querySelectorAll(".city-select").forEach((s) => { s.innerHTML = html; s.value = pick; });
   }
 
-  // ---------- next-day forecast ----------
-  async function loadForecast(city, kw) {
-    const body = $("fcBody");
-    body.innerHTML = '<div class="skeleton" style="height:48px;width:60%"></div><div class="skeleton"></div><div class="skeleton" style="width:80%"></div>';
-    $("fcDate").innerHTML = "&nbsp;";
-    const timer = slowNotice(body);
-    try {
-      const kwp = kw > 0 ? kw : 1;
-      const [irr, low] = await Promise.all([
-        postJSON("/forecast/irradiance", { city, kwp }),
-        postJSON("/forecast/low-sun", { city }),
-      ]);
-      $("fcDate").textContent = `For ${longDate(irr.forecast_date)}, the day after the latest NASA data (${longDate(irr.data_until)}).`;
-      const headline = kw > 0
-        ? `<div class="big"><span class="num">${fmt(irr.expected_kwh)}</span><span class="unit">units (kWh) expected from your ${fmt(kw)} kW system</span></div>`
-        : `<div class="big"><span class="num">${fmt(irr.expected_kwh)}</span><span class="unit">units (kWh) per 1 kW of panels</span></div>`;
-      const banner = low.low_sun
-        ? `<div class="banner warn"><span class="icon" aria-hidden="true">!</span><div><strong>Low-sun day likely (${pct(low.probability)} chance)</strong><p>Expect less solar power than usual. Run heavy loads like the washing machine, iron or water pump around midday, and keep the grid or battery ready.</p></div></div>`
-        : `<div class="banner good"><span class="icon" aria-hidden="true">✓</span><div><strong>Good solar day expected</strong><p>Only a ${pct(low.probability)} chance of a low-sun day. A good day to run heavy appliances on solar between 10 am and 3 pm.</p></div></div>`;
-      body.innerHTML = headline + banner +
-        `<div class="facts">
-           <div class="fact"><div class="k">Sunlight on panels</div><div class="v">${fmt(irr.irradiance_kwh_m2, 2)} kWh/m²</div></div>
-           <div class="fact"><div class="k">Chance of a low-sun day</div><div class="v">${pct(low.probability)}</div><div class="meter" aria-hidden="true"><span style="width:${pct(low.probability)}"></span></div></div>
-         </div>`;
-    } catch (e) {
-      body.innerHTML = errorBox(e.message);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  // ---------- city sunshine profile ----------
-  function barChart(monthly) {
-    const vals = MONTHS.map((_, i) => Number(monthly[String(i + 1)] ?? monthly[i + 1] ?? 0));
-    const W = 480, H = 170, top = 18, bottom = 22, gap = 8;
-    const max = Math.max(7, ...vals);
+  // ---------------------------------------------------------------- chart
+  function monthlyChart({ perDay, highlight = -1, useLine = null }) {
+    const W = 560, H = 200, top = 22, bottom = 26, gap = 8;
+    const max = Math.max(...perDay, useLine || 0) * 1.12 || 1;
     const bw = (W - gap * 11) / 12;
-    const now = new Date().getMonth();
-    const bars = vals.map((v, i) => {
-      const h = (v / max) * (H - top - bottom);
-      const x = i * (bw + gap), y = H - bottom - h;
-      const fill = i === now ? "#e8890c" : "#f3c27e";
-      return `<g><title>${MONTHS[i]}: ${fmt(v, 2)} kWh/m² per day</title>
-        <rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${fill}"></rect>
-        <text class="val" x="${x + bw / 2}" y="${y - 5}" text-anchor="middle">${fmt(v, 1)}</text>
-        <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[i]}</text></g>`;
+    const y = (v) => H - bottom - (v / max) * (H - top - bottom);
+    const bars = perDay.map((v, i) => {
+      const x = i * (bw + gap), yy = y(v);
+      return `<g><title>${esc(T[lang].months[i])}: ${num(v)}</title>
+        <rect x="${x}" y="${yy}" width="${bw}" height="${H - bottom - yy}" rx="5" fill="${i === highlight ? "#9a4f00" : "#d97a06"}"></rect>
+        <text class="val" x="${x + bw / 2}" y="${yy - 6}" text-anchor="middle">${num(v, v < 10 ? 1 : 0)}</text>
+        <text x="${x + bw / 2}" y="${H - 7}" text-anchor="middle">${MSHORT[i]}</text></g>`;
     }).join("");
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average daily sunlight for each month, in kWh per square metre">${bars}</svg>`;
+    const line = useLine ? `<line x1="0" x2="${W}" y1="${y(useLine)}" y2="${y(useLine)}" stroke="#1f1c17" stroke-width="2" stroke-dasharray="6 5"></line>` : "";
+    const summary = perDay.map((v, i) => `${T[lang].months[i]} ${num(v)}`).join(", ");
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("legend_solar"))}: ${esc(summary)}">${bars}${line}</svg>
+      <div class="legend"><span><i style="background:#d97a06"></i>${esc(t("legend_solar"))}</span>${highlight >= 0 ? `<span><i style="background:#9a4f00"></i>${esc(t("legend_now"))}</span>` : ""}${useLine ? `<span><i style="background:none;border-top:2px dashed #1f1c17;height:0"></i>${esc(t("legend_use"))}</span>` : ""}</div>`;
   }
+  const monthlyGhi = (z) => Array.from({ length: 12 }, (_, i) => Number(z.monthly_ghi?.[String(i + 1)] ?? z.mean_ghi));
 
-  async function loadZone(city) {
-    $("zoneCity").textContent = city;
-    const body = $("zoneBody");
-    body.innerHTML = '<div class="skeleton" style="width:50%"></div><div class="skeleton" style="height:120px"></div>';
-    try {
-      const z = await api("/zones/" + encodeURIComponent(city));
-      const lowDays = Math.round(z.low_sun_share * 365);
-      body.innerHTML =
-        `<span class="zone-tag">${esc(z.zone)}</span>` +
-        barChart(z.monthly_ghi || {}) +
-        `<div class="facts">
-           <div class="fact"><div class="k">Average sunlight</div><div class="v">${fmt(z.mean_ghi, 1)} kWh/m² a day</div></div>
-           <div class="fact"><div class="k">Low-sun days</div><div class="v">about ${lowDays} a year</div></div>
-         </div>`;
-    } catch (e) {
-      body.innerHTML = errorBox(e.message);
-    }
-  }
-
-  // ---------- sizing ----------
-  let mode = "typed";
-  function setMode(m) {
-    mode = m;
-    $("tabTyped").setAttribute("aria-selected", m === "typed");
-    $("tabUpload").setAttribute("aria-selected", m === "upload");
-    $("typedField").hidden = m !== "typed";
-    $("uploadField").hidden = m !== "upload";
-  }
-  $("tabTyped").addEventListener("click", () => setMode("typed"));
-  $("tabUpload").addEventListener("click", () => setMode("upload"));
-
-  function renderSize(r) {
-    const used = r.monthly_kwh_used ?? Number($("units").value);
-    const coverage = Math.min(100, Math.round((r.expected_monthly_kwh / used) * 100));
-    const battery = r.battery_recommended
-      ? `<div class="banner warn"><span class="icon" aria-hidden="true">⚡</span><div><strong>Add a ${fmt(r.battery_kwh)} kWh battery</strong><p>${r.battery_reason.includes("low-sun") ? "You asked for backup, and your city has many low-sun days." : "You asked for backup during load-shedding."} Without a battery, the system works only while the grid is on and the sun is up.</p></div></div>`
-      : `<div class="banner good"><span class="icon" aria-hidden="true">✓</span><div><strong>No battery needed</strong><p>A grid-connected (on-grid or net-metered) system is the cheapest option for you. Tick backup above if load-shedding is a problem.</p></div></div>`;
-    const capped = r.roof_capped
-      ? `<p class="note"><strong>Your roof limits the system.</strong> You would need ${fmt(r.uncapped_kwp)} kW to cover all your use, but only ${fmt(r.kwp)} kW fits. It will cover about ${coverage}% of your bill.</p>`
-      : `<p class="note">A ${fmt(r.kwp)} kW system in ${esc(r.city)} should cover your monthly use in an average month.</p>`;
-    const bills = r.bills_read ? `<p class="note">Based on the average of ${r.bills_read} bills: ${fmt(r.monthly_kwh_used, 0)} units a month.</p>` : "";
-    return `<div class="result">
-      <div class="big"><span class="num">${fmt(r.kwp)} kW</span><span class="unit">recommended system</span></div>
-      <div class="result-grid" style="margin-top:16px">
-        <div class="fact"><div class="k">Panels</div><div class="v">${r.panels} × ${r.panel_wp} W</div></div>
-        <div class="fact"><div class="k">Solar units a month</div><div class="v">about ${fmt(r.expected_monthly_kwh, 0)}</div></div>
-        <div class="fact"><div class="k">Bill covered</div><div class="v">${coverage}%</div></div>
-        <div class="fact"><div class="k">Roof needed</div><div class="v">about ${fmt(r.kwp * ROOF_M2_PER_KW * SQFT_PER_M2, 0)} sq ft</div></div>
-      </div>
-      ${battery}${capped}${bills}
-    </div>`;
-  }
-
-  $("sizeForm").addEventListener("submit", async (ev) => {
+  // ---------------------------------------------------------------- I already have solar
+  $("haveForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const out = $("sizeOut"), btn = $("sizeGo");
-    const city = $("city").value;
-    const roofVal = Number($("roof").value);
-    const roof_m2 = $("roofUnit").value === "sqft" ? roofVal / SQFT_PER_M2 : roofVal;
-    const needs_backup = $("backup").checked;
-    if (!(roofVal > 0)) { out.innerHTML = errorBox("Enter your free roof space."); return; }
-
-    btn.disabled = true; btn.textContent = "Working…";
+    const kwEl = $("kw"), kw = positive(kwEl);
+    if (!fieldError(kwEl, $("kwErr"), kw ? "" : t("e_kw"))) { kwEl.focus(); return; }
+    const city = $("haveCity").value;
     try {
-      let r;
-      if (mode === "typed") {
-        const monthly_kwh = Number($("units").value);
-        if (!(monthly_kwh > 0)) throw new Error("Enter the units you use in a month. You'll find them on your electricity bill.");
-        r = await postJSON("/size-system", { city, monthly_kwh, roof_m2: Math.round(roof_m2 * 10) / 10, needs_backup });
-      } else {
-        const file = $("bills").files[0];
-        if (!file) throw new Error("Choose a CSV file of your monthly bills first.");
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("city", city);
-        fd.append("roof_m2", String(Math.round(roof_m2 * 10) / 10));
-        fd.append("needs_backup", String(needs_backup));
-        r = await api("/size-system/upload", { method: "POST", body: fd });
-      }
-      out.innerHTML = renderSize(r);
+      const data = await busy($("haveGo"), $("haveStatus"), async () => {
+        const [irr, low, zone] = await Promise.all([
+          postJSON("/forecast/irradiance", { city, kwp: kw }),
+          postJSON("/forecast/low-sun", { city }),
+          getZone(city),
+        ]);
+        return { city, kw, irr, low, zone };
+      });
+      last.have = data;
+      renderHave(data, true);
     } catch (e) {
-      out.innerHTML = errorBox(e.message);
-    } finally {
-      btn.disabled = false; btn.textContent = "Size my system";
+      $("haveOut").innerHTML = errorBox(e.message || t("e_generic"));
     }
   });
 
-  // ---------- wiring ----------
-  function refresh() {
-    const city = $("city").value;
-    try { localStorage.setItem("ss-city", city); } catch { /* storage may be blocked */ }
-    const kw = Math.max(0, Number($("kw").value) || 0);
-    loadForecast(city, kw);
-    loadZone(city);
-    $("sizeOut").innerHTML = "";
+  function renderHave(d, move = false) {
+    const { city, kw, irr, low, zone } = d;
+    const pr = irr.irradiance_kwh_m2 > 0 ? irr.expected_kwh / (irr.irradiance_kwh_m2 * kw) : DEFAULT_PR;
+    const ghi = monthlyGhi(zone);
+    const m = new Date(irr.forecast_date + "T00:00:00").getMonth();
+    const normal = ghi[m] * kw * pr;
+    const ratio = ghi[m] > 0 ? irr.irradiance_kwh_m2 / ghi[m] : 1;
+    const month = T[lang].months[m];
+    const cmp = ratio >= 1.05 ? t("cmp_better", { month, n: num(normal) })
+      : ratio >= 0.9 ? t("cmp_normal", { month, n: num(normal) })
+      : t("cmp_less", { month, n: num(normal), pct: Math.round((1 - ratio) * 100) });
+    const isLow = low.low_sun;
+    const html = `
+      <div class="card">
+        <h2 class="result" tabindex="-1">${esc(t("fc_title"))}</h2>
+        <span class="date-chip">${esc(t("fc_date", { date: longDate(irr.forecast_date) }))}</span>
+        <div class="big"><span class="num">${num(irr.expected_kwh)}</span><span class="unit">${esc(t("fc_unit"))} · ${esc(t("fc_from", { kw: num(kw) }))}</span></div>
+        <p class="compare">${esc(cmp)}</p>
+        <div class="banner ${isLow ? "warn" : "good"}" role="note">
+          <span class="icon" aria-hidden="true">${isLow ? "!" : "✓"}</span>
+          <div><strong>${esc(isLow ? t("low_title", { p: pct(low.probability) }) : t("good_title"))}</strong>
+          <p>${esc(isLow ? t("low_body") : t("good_body", { p: pct(low.probability) }))}</p></div>
+        </div>
+        <h3 style="margin-top:18px">${esc(t("tips_title"))}</h3>
+        <ul class="tips">${t(isLow ? "tips_low" : "tips_good").map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      </div>
+      <div class="card">
+        <h2>${esc(t("year_title"))}</h2>
+        <p class="sub">${esc(t("year_sub_have", { kw: num(kw), city: nm(city) }))}</p>
+        <span class="zone-tag">${esc(t("zone_line", { city: nm(city), zone: nm(zone.zone) }))}</span>
+        ${monthlyChart({ perDay: ghi.map((g) => g * kw * pr), highlight: m })}
+        <details style="margin-top:16px" class="tech">
+          <summary>${esc(t("tech"))}</summary>
+          <dl>
+            <dt>${esc(t("t_irr"))}</dt><dd>${num(irr.irradiance_kwh_m2, 2)} ${esc(t("t_kwh_m2"))}</dd>
+            <dt>${esc(t("t_prob"))}</dt><dd>${pct(low.probability)}</dd>
+            <dt>${esc(t("t_avg"))}</dt><dd>${num(zone.mean_ghi, 2)} ${esc(t("t_kwh_m2"))}, ${esc(t("lowdays", { n: Math.round(zone.low_sun_share * 365) }))}</dd>
+            <dt>${esc(t("t_data"))}</dt><dd>${esc(longDate(irr.data_until))}</dd>
+            <dt>${esc(t("t_model"))}</dt><dd>v${esc(irr.model_version)} / v${esc(low.model_version)}</dd>
+          </dl>
+        </details>
+      </div>`;
+    if (move) showResult($("haveOut"), html); else $("haveOut").innerHTML = html;
   }
-  $("pickerForm").addEventListener("submit", (ev) => { ev.preventDefault(); refresh(); });
-  $("city").addEventListener("change", refresh);
 
-  loadCities().then(refresh).catch((e) => {
-    $("fcBody").innerHTML = errorBox(e.message);
-    $("zoneBody").innerHTML = "";
+  // ---------------------------------------------------------------- I'm planning to get solar
+  const usageMode = () => document.querySelector('input[name="usage"]:checked').value;
+  document.querySelectorAll('input[name="usage"]').forEach((r) => r.addEventListener("change", () => {
+    $("usageOne").hidden = usageMode() !== "one";
+    $("usageSeason").hidden = usageMode() !== "season";
+  }));
+
+  $("planForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const city = $("planCity").value;
+    const file = $("bills").files[0] || null;
+    const roofVal = positive($("roof"));
+    let ok = fieldError($("roof"), $("roofErr"), roofVal ? "" : t("e_roof"));
+    let monthly = null, basis = "one";
+    fieldError($("units"), $("unitsErr"), "");
+    fieldError([$("summer"), $("winter")], $("seasonErr"), "");
+    if (!file) {
+      if (usageMode() === "one") {
+        monthly = positive($("units"));
+        ok = fieldError($("units"), $("unitsErr"), monthly ? "" : t("e_units")) && ok;
+      } else {
+        const s = positive($("summer")), w = positive($("winter"));
+        monthly = s && w ? (s + w) / 2 : null; basis = "season";
+        ok = fieldError([$("summer"), $("winter")], $("seasonErr"), monthly ? "" : t("e_season")) && ok;
+      }
+    }
+    if (!ok) { document.querySelector('#planForm [aria-invalid="true"]')?.focus(); return; }
+
+    const roof_m2 = Math.round(($("roofUnit").value === "sqft" ? roofVal / SQFT_PER_M2 : roofVal) * 10) / 10;
+    const needs_backup = document.querySelector('input[name="backup"]:checked').value === "yes";
+    try {
+      const data = await busy($("planGo"), $("planStatus"), async () => {
+        let size;
+        if (file) {
+          const fd = new FormData();
+          fd.append("file", file); fd.append("city", city);
+          fd.append("roof_m2", String(roof_m2)); fd.append("needs_backup", String(needs_backup));
+          size = await api("/size-system/upload", { method: "POST", body: fd });
+          basis = "bills";
+        } else {
+          size = await postJSON("/size-system", { city, monthly_kwh: Math.round(monthly * 10) / 10, roof_m2, needs_backup });
+        }
+        const zone = await getZone(city);
+        return { city, size, zone, basis, monthly: size.monthly_kwh_used ?? monthly, roof_sqft: roof_m2 * SQFT_PER_M2, needs_backup };
+      });
+      last.plan = data;
+      renderPlan(data, true);
+    } catch (e) {
+      $("planOut").innerHTML = errorBox(e.message || t("e_generic"));
+    }
+  });
+
+  function renderPlan(d, move = false) {
+    const { city, size: r, zone, basis, monthly, roof_sqft, needs_backup } = d;
+    const covers = Math.min(1, r.expected_monthly_kwh / monthly);
+    const roofUsed = r.kwp * ROOF_M2_PER_KW * SQFT_PER_M2;
+    const cityReason = /low-sun/.test(r.battery_reason || "");
+    const battBody = needs_backup && cityReason ? t("batt_both", { city: nm(city) }) : needs_backup ? t("batt_backup") : t("batt_city", { city: nm(city) });
+    const basisLine = basis === "bills" ? t("plan_basis_bills", { n: r.bills_read, u: num(monthly, 0) })
+      : basis === "season" ? t("plan_basis_season", { u: num(monthly, 0) }) : "";
+    const ghi = monthlyGhi(zone);
+    const html = `
+      <div class="card">
+        <h2 class="result" tabindex="-1">${esc(t("plan_title_r"))}</h2>
+        <div class="big"><span class="num">${num(r.kwp, 2)}</span><span class="unit">${esc(t("plan_unit"))} · ${esc(t("plan_panels", { n: r.panels, w: r.panel_wp }))}</span></div>
+        ${basisLine ? `<p class="compare">${esc(basisLine)}</p>` : ""}
+        <div class="facts">
+          <div class="fact"><div class="k">${esc(t("f_makes"))}</div><div class="v">${esc(t("f_makes_v", { n: num(r.expected_monthly_kwh, 0) }))}</div></div>
+          <div class="fact"><div class="k">${esc(t("f_covers"))}</div><div class="v">${pct(covers)}</div><div class="meter" aria-hidden="true"><span style="width:${pct(covers)}"></span></div></div>
+          <div class="fact"><div class="k">${esc(t("f_roof"))}</div><div class="v">${esc(t("f_roof_v", { n: num(roofUsed, 0), m: num(roof_sqft, 0) }))}</div></div>
+        </div>
+        ${r.roof_capped ? `<div class="banner warn" role="note"><span class="icon" aria-hidden="true">!</span><div><p>${esc(t("plan_capped", { need: num(r.uncapped_kwp, 2), fit: num(r.kwp, 2), p: pct(covers) }))}</p></div></div>` : ""}
+        ${r.battery_recommended
+          ? `<div class="banner warn" role="note"><span class="icon" aria-hidden="true">⚡</span><div><strong>${esc(t("batt_yes_title", { kwh: num(r.battery_kwh) }))}</strong><p>${esc(battBody)}</p></div></div>`
+          : `<div class="banner good" role="note"><span class="icon" aria-hidden="true">✓</span><div><strong>${esc(t("batt_no_title"))}</strong><p>${esc(t("batt_no_body"))}</p></div></div>`}
+        <h3 style="margin-top:18px">${esc(t("steps_title"))}</h3>
+        <ol class="steps">${t("steps").map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      </div>
+      <div class="card">
+        <h2>${esc(t("year_title"))}</h2>
+        <p class="sub">${esc(t("year_sub_plan"))}</p>
+        <span class="zone-tag">${esc(t("zone_line", { city: nm(city), zone: nm(zone.zone) }))}</span>
+        ${monthlyChart({ perDay: ghi.map((g) => g * r.kwp * DEFAULT_PR), useLine: monthly / 30 })}
+      </div>`;
+    if (move) showResult($("planOut"), html); else $("planOut").innerHTML = html;
+  }
+
+  // ---------------------------------------------------------------- tabs + routing
+  const tabs = { have: $("tab-have"), plan: $("tab-plan") };
+  function openPath(name, focusPanel = false) {
+    for (const [k, tab] of Object.entries(tabs)) {
+      const on = k === name;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on || !name ? 0 : -1;
+      $("panel-" + k).hidden = !on;
+    }
+    if (!name) return;
+    store.set("ss-path", name);
+    if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+    if (focusPanel) {
+      const panel = $("panel-" + name);
+      panel.querySelector("select, input")?.focus({ preventScroll: true });
+      if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) {
+        const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        panel.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+      }
+    }
+  }
+  tabs.have.addEventListener("click", () => openPath("have", true));
+  tabs.plan.addEventListener("click", () => openPath("plan", true));
+  // Arrow keys move between the two tabs (WAI-ARIA tabs pattern).
+  Object.values(tabs).forEach((tab) => tab.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const other = tab === tabs.have ? tabs.plan : tabs.have;
+    other.focus(); openPath(other === tabs.have ? "have" : "plan");
+  }));
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h in tabs) openPath(h); });
+
+  // ---------------------------------------------------------------- start
+  applyLanguage(store.get("ss-lang") === "ur" ? "ur" : "en");
+  const fromHash = location.hash.slice(1), saved = store.get("ss-path");
+  openPath(fromHash in tabs ? fromHash : saved in tabs ? saved : null);
+  loadCities().catch((e) => {
+    document.querySelectorAll(".panel").forEach((p) => p.insertAdjacentHTML("afterbegin", errorBox(e.message || t("e_generic"))));
   });
 })();
 </script>

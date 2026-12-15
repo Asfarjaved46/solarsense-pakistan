@@ -180,6 +180,46 @@ not Docker containers, so the image built and tested by CI would not be what
 runs in production, and the bundle limit leaves little room for scikit-learn,
 LightGBM and a 58 MB model.
 
+## Customer web page and usability
+
+The API serves a web page at `/` for homeowners; Swagger at `/docs` stays as
+the developer view. The page is one static file (`api/static/index.html`)
+that calls the same JSON endpoints, so it ships in the same image and needs
+no separate hosting.
+
+**Two user journeys, chosen on the first screen:**
+
+| "I already have solar" | "I'm planning to get solar" |
+|---|---|
+| city + system size (2 questions) | city, roof space, electricity use, how often power goes out (4 questions) |
+| next-day units from *their* system, compared with a normal day for that month | recommended kW and panel count, share of the bill covered, roof used |
+| plain-language low-sun warning and what to do (when to run heavy appliances) | battery advice with the reason, and next steps (AEDB-certified installers, DISCO rules) |
+| units per day for each month of the year | the same chart, with their own daily use as a dashed line |
+
+**Design principles applied** (Nielsen's 10 usability heuristics and WCAG 2.2 AA):
+
+| Principle | How the page applies it |
+|---|---|
+| Match the real world | asks for "units" as printed on the bill, roof in sq ft, "load-shedding"; Urdu version with right-to-left layout and Urdu city names |
+| Recognition rather than recall | city picked from a list grouped by province; hints say where to find each number (bill, inverter, invoice) |
+| Minimalist design, progressive disclosure | only 2 or 4 questions; CSV upload and technical details (kWh/m², probabilities, model versions) are folded away |
+| Visibility of system status | busy button, "waking up the service" note on a cold start, the forecast date always shown |
+| Error prevention and recovery | sensible defaults, number keyboards on phones, inline messages under the field in plain words, focus moved to the first problem |
+| Meaningful numbers | "about 22% less than a normal January day", "covers 100% of your bill" instead of raw model outputs |
+| Consistency and user control | same layout in both journeys; each journey has its own link (`/#have`, `/#plan`), the browser back button works, choices are remembered |
+| Accessibility (WCAG 2.2 AA) | text contrast at least 4.5:1 (checked), touch targets at least 44 px, visible focus ring, labels on every field, skip link, results announced to screen readers, charts with text alternatives, reduced-motion respected |
+| Mobile first | single-column layout under 760 px; checked at 375 px width |
+
+**Honest limits shown to the user:** the forecast is for the day after the
+latest NASA data, and the page says so; all results are labelled as estimates,
+not a quote.
+
+**Sizing fix found while building the page:** panel counts were rounded to the
+nearest panel while kW and expected units used the unrounded size, so the page
+could say "3 kW" next to 5 × 550 W (2.75 kW). Panels are now rounded up to meet
+demand (never more than the roof holds), and kW and units come from the panels
+actually recommended.
+
 ## Problems found during integration (for the observations section)
 
 | Problem | Effect if missed | Fix |
@@ -190,6 +230,7 @@ LightGBM and a 58 MB model.
 | repository Actions token was read-only | image layers uploaded, then the registry denied the push | workflow permissions set to read and write |
 | B's features need 30 days of history, not 7 | forecasts impossible from a 7-day request | the image bundles the latest 60 days per city |
 | sizing re-read the clustering model on each request | slower requests | statistics read once at startup |
+| panel count rounded, but kW and units not | page showed "3 kW" next to 5 × 550 W panels | whole panels rounded up; kW and units from those panels |
 
 A CI helper (`.github/scripts/step.sh`) posts the last 40 lines of any failing
 step as an annotation on the pull request, which is how the import problem was
