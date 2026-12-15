@@ -12,6 +12,8 @@ warns about low-sun days, groups districts into solar-climate zones and sizes
 a home system, served through a FastAPI service, retrained by a Prefect flow
 and shipped through GitHub Actions and Docker.
 
+**Live API:** https://solarsense-pakistan-production.up.railway.app/docs
+
 See [docs/methodology.md](docs/methodology.md) for the full pipeline diagram.
 
 ## Team
@@ -197,9 +199,10 @@ docker compose up --build                   # API + Prefect UI (4200) + Postgres
 **CI/CD** (`.github/workflows/ci.yml`): every pull request runs lint, data
 validation, all tests and smoke training. Every merge to `main` also retrains
 on the real data, builds and tests the image, pushes it to
-`ghcr.io/asfarjaved46/solarsense-pakistan` and deploys it to a free Hugging Face
-Docker Space when the `HF_TOKEN` and `HF_SPACE` secrets are set (Render via
-`RENDER_DEPLOY_HOOK_URL` also works, but its free plan needs a card).
+`ghcr.io/asfarjaved46/solarsense-pakistan`. That image runs live on Railway at
+https://solarsense-pakistan-production.up.railway.app (docs at `/docs`).
+Optional deploy steps for Hugging Face (`HF_TOKEN`, `HF_SPACE`) and Render
+(`RENDER_DEPLOY_HOOK_URL`) run only when those secrets are set.
 Architecture: `docs/architecture.md`.
 
 ## Repository layout
