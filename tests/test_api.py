@@ -90,7 +90,8 @@ def test_home_page_is_served(client):
     assert response.headers["content-type"].startswith("text/html")
     page = response.text
     # the page only calls endpoints that exist
-    for path in ("/zones", "/forecast/irradiance", "/forecast/low-sun", "/size-system", "/size-system/upload"):
+    endpoints = ("/zones", "/forecast/irradiance", "/forecast/low-sun", "/size-system")
+    for path in endpoints + ("/size-system/upload",):
         assert path in page
     assert "/" not in client.get("/openapi.json").json()["paths"]  # kept out of the API docs
 
