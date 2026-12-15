@@ -73,8 +73,13 @@ which the API never imports.
 
 | Image | Size |
 |---|---|
-| `Dockerfile.naive` (single stage, full `python:3.11`, all requirements) | **[from CI: run the workflow manually with "measure naive image" ticked]** |
-| `Dockerfile` (multi-stage, slim, API requirements only) | **178 MB** (CI run #5, `sha-40bce7d`) |
+| `Dockerfile.naive` (single stage, full `python:3.11`, all requirements) | **1,062 MB** |
+| `Dockerfile` (multi-stage, slim, API requirements only) | **178 MB** |
+
+Same code and models (`sha-40bce7d`, CI run #7): the optimised image is
+**83% smaller (6× smaller)**. Most of the saving is the slim base image and
+leaving training-only packages (Prefect, DeepChecks, matplotlib, pyarrow,
+Jupyter dependencies) out of the runtime.
 
 `docker-compose.yml` (bonus) runs the full system locally: the API, a Prefect
 server with its UI, and Postgres as Prefect's database.
@@ -119,9 +124,12 @@ pass the `test` job and have one review.
 | Path | Time |
 |---|---|
 | Manual: clone, set up Python, install, download data, train, build, run | **[measure once by hand]** |
-| CI release job (first run on `main`: NASA download + training + build + test + push) | **658 s (11 min)** |
-| of which Prefect flow (NASA data + validation + DeepChecks + training) | **587 s** |
-| of which Docker build | **43 s** |
+| CI release job, first run on `main` (NASA download + training + build + test + push) | **658 s (11 min)** |
+| of which Prefect flow (NASA data + validation + DeepChecks + training) | 587 s |
+| of which Docker build | 43 s |
+| CI release job, later run (NASA data from cache) | 717 s, incl. ~3 min building the naive image for comparison |
+| of which Prefect flow | **514 s** (73 s faster: the NASA download was skipped thanks to the cache) |
+| of which Docker build | 40 s |
 
 What CI/CD improves: the manual path needs a prepared machine and about a
 dozen commands in the right order; CI runs the same steps identically for every
