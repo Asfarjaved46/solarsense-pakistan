@@ -326,6 +326,7 @@
       waking: "Waking up the service. The first answer can take up to a minute.",
       fc_title: "Your next-day forecast",
       fc_date: "For {date}, the day after our latest satellite data",
+      fc_date_live: "For tomorrow, {date}",
       fc_unit: "units (kWh)", fc_from: "expected from your {kw} kW system",
       cmp_better: "Better than a normal {month} day for your system (about {n} units).",
       cmp_normal: "About the same as a normal {month} day for your system (about {n} units).",
@@ -341,7 +342,7 @@
       legend_solar: "Solar units per day", legend_use: "Your use per day", legend_now: "Forecast month",
       zone_line: "{city}'s solar climate: {zone}", lowdays: "about {n} low-sun days a year",
       tech: "Technical details",
-      t_irr: "Sunlight on panels", t_prob: "Low-sun probability", t_data: "Data up to", t_model: "Model versions", t_avg: "City average sunlight", t_kwh_m2: "kWh/m² per day",
+      t_irr: "Sunlight on panels", t_prob: "Low-sun probability", t_data: "Data up to", t_live: "NASA to {nasa}, then Open-Meteo to {today}", t_model: "Model versions", t_avg: "City average sunlight", t_kwh_m2: "kWh/m² per day",
       plan_title_r: "Your recommended system",
       plan_unit: "kW system", plan_panels: "{n} panels of {w} W",
       f_makes: "Solar units a month", f_makes_v: "about {n}",
@@ -400,6 +401,7 @@
       waking: "سروس جاگ رہی ہے۔ پہلا جواب آنے میں ایک منٹ تک لگ سکتا ہے۔",
       fc_title: "اگلے دن کی پیشگوئی",
       fc_date: "{date} کے لیے، ہمارے تازہ ترین سیٹلائٹ ڈیٹا کے اگلے دن",
+      fc_date_live: "کل، {date} کے لیے",
       fc_unit: "یونٹ", fc_from: "آپ کے {kw} کلوواٹ سسٹم سے متوقع",
       cmp_better: "آپ کے سسٹم کے لیے {month} کے عام دن سے بہتر (عام دن: تقریباً {n} یونٹ)۔",
       cmp_normal: "آپ کے سسٹم کے لیے {month} کے عام دن جتنا (تقریباً {n} یونٹ)۔",
@@ -415,7 +417,7 @@
       legend_solar: "روزانہ سولر یونٹ", legend_use: "آپ کا روزانہ استعمال", legend_now: "پیشگوئی کا مہینہ",
       zone_line: "{city} کی سولر آب و ہوا: {zone}", lowdays: "سال میں تقریباً {n} دن کم دھوپ والے",
       tech: "تکنیکی تفصیل",
-      t_irr: "پینلز پر دھوپ", t_prob: "کم دھوپ کا امکان", t_data: "ڈیٹا کب تک", t_model: "ماڈل ورژن", t_avg: "شہر کی اوسط دھوپ", t_kwh_m2: "کلوواٹ آور فی مربع میٹر روزانہ",
+      t_irr: "پینلز پر دھوپ", t_prob: "کم دھوپ کا امکان", t_data: "ڈیٹا کب تک", t_live: "{nasa} تک ناسا، پھر {today} تک اوپن میٹیو", t_model: "ماڈل ورژن", t_avg: "شہر کی اوسط دھوپ", t_kwh_m2: "کلوواٹ آور فی مربع میٹر روزانہ",
       plan_title_r: "آپ کے لیے تجویز کردہ سسٹم",
       plan_unit: "کلوواٹ سسٹم", plan_panels: "{w} واٹ کے {n} پینل",
       f_makes: "ماہانہ سولر یونٹ", f_makes_v: "تقریباً {n}",
@@ -618,7 +620,7 @@
     const html = `
       <div class="card">
         <h2 class="result" tabindex="-1">${esc(t("fc_title"))}</h2>
-        <span class="date-chip">${esc(t("fc_date", { date: longDate(irr.forecast_date) }))}</span>
+        <span class="date-chip">${esc(t(irr.mode === "live" ? "fc_date_live" : "fc_date", { date: longDate(irr.forecast_date) }))}</span>
         <div class="big"><span class="num">${num(irr.expected_kwh)}</span><span class="unit">${esc(t("fc_unit"))} · ${esc(t("fc_from", { kw: num(kw) }))}</span></div>
         <p class="compare">${esc(cmp)}</p>
         <div class="banner ${isLow ? "warn" : "good"}" role="note">
@@ -640,7 +642,7 @@
             <dt>${esc(t("t_irr"))}</dt><dd>${num(irr.irradiance_kwh_m2, 2)} ${esc(t("t_kwh_m2"))}</dd>
             <dt>${esc(t("t_prob"))}</dt><dd>${pct(low.probability)}</dd>
             <dt>${esc(t("t_avg"))}</dt><dd>${num(zone.mean_ghi, 2)} ${esc(t("t_kwh_m2"))}, ${esc(t("lowdays", { n: Math.round(zone.low_sun_share * 365) }))}</dd>
-            <dt>${esc(t("t_data"))}</dt><dd>${esc(longDate(irr.data_until))}</dd>
+            <dt>${esc(t("t_data"))}</dt><dd>${esc(irr.mode === "live" && irr.nasa_until ? t("t_live", { nasa: longDate(irr.nasa_until), today: longDate(irr.data_until) }) : longDate(irr.data_until))}</dd>
             <dt>${esc(t("t_model"))}</dt><dd>v${esc(irr.model_version)} / v${esc(low.model_version)}</dd>
           </dl>
         </details>

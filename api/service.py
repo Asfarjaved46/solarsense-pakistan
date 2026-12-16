@@ -59,6 +59,11 @@ _cities = pd.read_csv(CITIES_CSV)
 CITIES: dict[str, dict] = {row["city"].lower(): row for row in _cities.to_dict("records")}
 
 
+def load_city_table() -> pd.DataFrame:
+    """The 30 cities with province and coordinates (for the live refresh)."""
+    return _cities[["city", "province", "latitude", "longitude"]].copy()
+
+
 def normalise_city(name: str) -> str:
     """'  lahore ' -> 'Lahore'. ValueError for a city SolarSense does not cover."""
     key = name.strip().lower()
@@ -105,15 +110,27 @@ def history_for(city: str, stored: pd.DataFrame, custom: list | None = None) -> 
     return frame
 
 
-def feature_row(history: pd.DataFrame) -> pd.DataFrame:
-    row = features_for_prediction(history)
+def live_history_for(city: str, live) -> pd.DataFrame:
+    """The live history (NASA + corrected Open-Meteo, ending today) for one city."""
+    frame = live.history[live.history["city"] == city].sort_values("date")
+    frame = frame[frame["date"] <= live.as_of].tail(HISTORY_DAYS + 5)
+    if len(frame) < HISTORY_DAYS:
+        raise ValueError(f"no live history for {city}")
+    return frame
+
+
+def feature_row(history: pd.DataFrame, columns: list[str] | None = None) -> pd.DataFrame:
+    row = features_for_prediction(history, columns=columns)
     if row.empty:
         raise ValueError(f"need at least {HISTORY_DAYS} consecutive days of history")
     return row
 
 
-def forecast_irradiance(model, history: pd.DataFrame, kwp: float) -> dict:
-    row = feature_row(history)
+def forecast_irradiance(
+    model, history: pd.DataFrame, kwp: float, columns: list[str] | None = None
+) -> dict:
+    """`columns`: the features the model reads (LIVE_FEATURE_COLUMNS for a live model)."""
+    row = feature_row(history, columns)
     irradiance = max(0.0, float(model.predict(row)[0]))  # sunlight cannot be negative
     return {
         "city": str(row["city"].iloc[0]),
@@ -125,10 +142,10 @@ def forecast_irradiance(model, history: pd.DataFrame, kwp: float) -> dict:
     }
 
 
-def forecast_low_sun(model, history: pd.DataFrame) -> dict:
+def forecast_low_sun(model, history: pd.DataFrame, columns: list[str] | None = None) -> dict:
     from solarsense.train_classifier import predict_low_sun
 
-    result = predict_low_sun(feature_row(history), model=model)
+    result = predict_low_sun(feature_row(history, columns), model=model)
     result["forecast_date"] = pd.Timestamp(result["target_date"]).date()
     result["data_until"] = pd.Timestamp(history["date"].max()).date()
     return result

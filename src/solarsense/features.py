@@ -55,6 +55,17 @@ FEATURE_COLUMNS: list[str] = (
     + ["latitude", "longitude"]
 )
 
+# Inputs NASA POWER publishes too late for a forecast of the real tomorrow:
+# cloud amount arrives about 11 weeks late and humidity from Open-Meteo, the
+# source that fills NASA's last few days, does not match NASA's (+16 points in
+# Lahore). The live models (train_live.py) leave them out.
+LIVE_EXCLUDED_COLUMNS = ["CLOUD_AMT", "RH2M"]
+LIVE_FEATURE_COLUMNS: list[str] = [
+    c
+    for c in FEATURE_COLUMNS
+    if not any(c.startswith(x) for x in LIVE_EXCLUDED_COLUMNS) and not c.startswith("cloud_")
+]
+
 # The time split shared by every model. Inclusive date ranges on `target_date`,
 # so the label of every row falls inside its own period.
 SPLITS: dict[str, tuple[str, str]] = {
@@ -98,13 +109,21 @@ def _city_features(group: pd.DataFrame, with_target: bool) -> pd.DataFrame:
     return out.rename_axis("date").reset_index()
 
 
-def build_features(clean: pd.DataFrame, *, with_target: bool = True) -> pd.DataFrame:
+def build_features(
+    clean: pd.DataFrame,
+    *,
+    with_target: bool = True,
+    columns: list[str] | None = None,
+) -> pd.DataFrame:
     """Turn the clean daily table (validate.py output) into the feature table.
 
     Returns columns ID_COLUMNS + FEATURE_COLUMNS (+ `target`), one row per city
     per day, sorted by city and date. Rows without a full history (the first
-    30 days of each city) or without a next day are dropped.
+    30 days of each city) or without a next day are dropped. `columns` names
+    the features a row must have (default FEATURE_COLUMNS); the live models
+    pass LIVE_FEATURE_COLUMNS, so a missing cloud value does not drop the row.
     """
+    columns_needed = FEATURE_COLUMNS if columns is None else columns
     needed = {"date", "city", "province", "latitude", "longitude", *LAG_COLUMNS}
     missing = needed - set(clean.columns)
     if missing:
@@ -115,20 +134,23 @@ def build_features(clean: pd.DataFrame, *, with_target: bool = True) -> pd.DataF
     frames = [_city_features(group, with_target) for _, group in df.groupby("city", sort=True)]
     out = pd.concat(frames, ignore_index=True)
 
-    columns = ID_COLUMNS + FEATURE_COLUMNS + ([TARGET] if with_target else [])
-    out = out[columns].dropna(subset=FEATURE_COLUMNS + ([TARGET] if with_target else []))
+    keep = ID_COLUMNS + FEATURE_COLUMNS + ([TARGET] if with_target else [])
+    out = out[keep].dropna(subset=columns_needed + ([TARGET] if with_target else []))
     out["month"] = out["month"].astype("int64")
     return out.sort_values(["city", "date"]).reset_index(drop=True)
 
 
-def features_for_prediction(history: pd.DataFrame) -> pd.DataFrame:
+def features_for_prediction(
+    history: pd.DataFrame, columns: list[str] | None = None
+) -> pd.DataFrame:
     """Feature row(s) for forecasting the day after the last date in `history`.
 
     `history` is clean daily data (same columns as validate.py output) for one
     or more cities, with at least HISTORY_DAYS (30) consecutive days each.
-    Returns one row per city: the features for tomorrow's forecast.
+    Returns one row per city: the features for tomorrow's forecast. `columns`
+    as in build_features.
     """
-    table = build_features(history, with_target=False)
+    table = build_features(history, with_target=False, columns=columns)
     if table.empty:
         raise ValueError(f"need at least {HISTORY_DAYS} consecutive days of history per city")
     return table.groupby("city", sort=True).tail(1).reset_index(drop=True)

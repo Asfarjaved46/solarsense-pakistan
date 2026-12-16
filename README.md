@@ -188,6 +188,23 @@ uvicorn api.main:app --reload         # http://127.0.0.1:8000/docs
 | `POST /size-system` | `{"city", "monthly_kwh", "roof_m2", "needs_backup"}` | kWp, panels, battery advice |
 | `POST /size-system/upload` | CSV of monthly bills (`kwh` column) + form fields | same, from the bills |
 
+**Forecasts are for the real tomorrow.** NASA POWER publishes about 5 days
+late (irradiance), 3 days (temperature) and 11 weeks (cloud amount). Every
+3 hours the API downloads NASA's recent days plus Open-Meteo's (free, no key),
+corrects Open-Meteo onto NASA's scale per city, fills the days NASA has not
+published up to today (Pakistan time), and answers with B's live models
+(`regression_live`, `classifier_live`: the chosen settings, without the cloud
+and humidity inputs). Responses say `"mode": "live"` and give `nasa_until`.
+Until the first refresh is done, or if both sources are down, the evaluated
+models answer from the bundled history (`"mode": "archive"`). Details and
+accuracy: `docs/report_member_b.md`, "Forecasting the real tomorrow".
+
+```bash
+python -m solarsense.live              # print today's data sources and corrections
+python -m solarsense.train_live --save # retrain the live models (the flow does this too)
+SOLARSENSE_LIVE=0 uvicorn api.main:app # offline: no downloads, archive mode only
+```
+
 **Docker**
 
 ```bash

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import re
+from datetime import datetime
 
 import pandas as pd
 import pytest
@@ -48,8 +49,15 @@ def client(tmp_path_factory):
         model, metrics = trainer.train(features=features, clean=clean, smoke=True, write=False)
         save_model(model, name, metrics, directory=models_dir)
 
+    from solarsense import train_live
+
+    for name, (model, metrics) in train_live.train(features, smoke=True, write=False).items():
+        save_model(model, name, metrics, directory=models_dir)
+
     mp = pytest.MonkeyPatch()
     mp.setenv("SOLARSENSE_MODELS_DIR", str(models_dir))
+    # no background downloads in tests: live data is put in place by the live tests
+    mp.setenv("SOLARSENSE_LIVE", "0")
     from api import service
 
     mp.setattr(service, "HISTORY_FILE", history_file)
@@ -106,7 +114,13 @@ def test_health(client):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert set(body["models"]) == {"regression", "classifier", "clustering"}
+    assert set(body["models"]) == {
+        "regression",
+        "classifier",
+        "clustering",
+        "regression_live",
+        "classifier_live",
+    }
     assert all(v == 1 for v in body["models"].values())
     assert body["cities"] == 30
     assert "X-Process-Time-Ms" in r.headers
@@ -132,6 +146,7 @@ def test_irradiance_forecast_with_stored_history(client):
     assert body["expected_kwh"] == pytest.approx(body["irradiance_kwh_m2"] * 5 * 0.78, abs=0.02)
     forecast, until = pd.Timestamp(body["forecast_date"]), pd.Timestamp(body["data_until"])
     assert forecast - until == pd.Timedelta(days=1)
+    assert body["mode"] == "archive"  # no live data loaded yet
 
 
 def test_irradiance_forecast_with_custom_history(client):
@@ -141,6 +156,61 @@ def test_irradiance_forecast_with_custom_history(client):
     )
     assert r.status_code == 200, r.text
     assert 0 <= r.json()["irradiance_kwh_m2"] <= 12
+
+
+@pytest.fixture
+def live_today(client):
+    """Put live data ending today in the running app (as a refresh would)."""
+    from api import main, service
+    from solarsense.live import LiveData, combine, today_in_pakistan
+
+    today = today_in_pakistan()
+    recent = client.clean.sort_values("date").groupby("city").tail(40).copy()
+    # the fixture data is 2023-2024: move each city's last 40 days to end today
+    recent["date"] = recent["date"] + (today - recent.groupby("city")["date"].transform("max"))
+    cities = service.load_city_table()
+    cities = cities[cities["city"].isin(recent["city"].unique())]
+    history = combine(cities, today, nasa=recent)
+    main.state["live"] = LiveData(history, today, today - pd.Timedelta(days=5), datetime.now())
+    yield today
+    main.state.pop("live", None)
+
+
+def test_live_forecast_is_for_the_real_tomorrow(client, live_today):
+    for path in ("/forecast/irradiance", "/forecast/low-sun"):
+        r = client.post(path, json={"city": CITY, "kwp": 5})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["mode"] == "live"
+        assert pd.Timestamp(body["forecast_date"]) == live_today + pd.Timedelta(days=1)
+        assert pd.Timestamp(body["data_until"]) == live_today
+        assert pd.Timestamp(body["nasa_until"]) == live_today - pd.Timedelta(days=5)
+    assert client.get("/health").json()["live"]["as_of"] == str(live_today.date())
+
+
+def test_city_without_live_data_falls_back_to_archive(client, live_today):
+    from api import main
+
+    live = main.state["live"]
+    # drop Quetta's latest days, as if both sources had failed for it
+    main.state["live"] = type(live)(
+        live.history[~((live.history["city"] == "Quetta") & (live.history["date"] == live.as_of))],
+        live.as_of,
+        live.nasa_until,
+        live.refreshed_at,
+    )
+    r = client.post("/forecast/irradiance", json={"city": "Quetta"})
+    assert r.status_code == 200, r.text
+    assert r.json()["mode"] == "archive"
+
+
+def test_custom_history_uses_the_evaluated_model(client, live_today):
+    r = client.post(
+        "/forecast/irradiance",
+        json={"city": CITY, "kwp": 3, "history": custom_history(client.clean)},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["mode"] == "custom"
 
 
 def test_low_sun_forecast(client):

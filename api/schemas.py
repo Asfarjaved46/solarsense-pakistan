@@ -7,6 +7,7 @@ request with impossible weather is rejected with 422 before it reaches a model.
 from __future__ import annotations
 
 import datetime as dt
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -64,6 +65,11 @@ class IrradianceForecast(BaseModel):
     city: str
     forecast_date: dt.date
     data_until: dt.date
+    mode: Literal["live", "archive", "custom"] = Field(
+        ...,
+        description="live: NASA + Open-Meteo to today; archive: bundled NASA; custom: your days",
+    )
+    nasa_until: dt.date | None = Field(None, description="last day of NASA data in a live forecast")
     irradiance_kwh_m2: float = Field(..., ge=0, le=12)
     kwp: float
     expected_kwh: float = Field(..., ge=0)
@@ -74,6 +80,11 @@ class LowSunForecast(BaseModel):
     city: str
     forecast_date: dt.date
     data_until: dt.date
+    mode: Literal["live", "archive", "custom"] = Field(
+        ...,
+        description="live: NASA + Open-Meteo to today; archive: bundled NASA; custom: your days",
+    )
+    nasa_until: dt.date | None = Field(None, description="last day of NASA data in a live forecast")
     probability: float = Field(..., ge=0, le=1)
     low_sun: bool
     warning: str
@@ -131,6 +142,8 @@ class Health(BaseModel):
     models: dict[str, int | None]
     cities: int
     data_until: dt.date
+    live: dict | None = None
+    live_error: str | None = None
 
 
 class ModelInfo(BaseModel):

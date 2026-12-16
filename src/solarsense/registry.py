@@ -32,6 +32,9 @@ PRIMARY_METRICS: dict[str, tuple[str, bool]] = {
     "regression": ("val_rmse", False),
     "classifier": ("val_f1", True),
     "clustering": ("silhouette", True),
+    # live models for the real tomorrow (train_live.py): same rules
+    "regression_live": ("val_rmse", False),
+    "classifier_live": ("val_f1", True),
 }
 
 

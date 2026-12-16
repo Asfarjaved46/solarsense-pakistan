@@ -134,9 +134,9 @@ class ClimatologyModel(BaseEstimator, RegressorMixin):
 # --- trainable models ------------------------------------------------------------
 
 
-def _select_features() -> ColumnTransformer:
+def _select_features(columns: list[str] | None = None) -> ColumnTransformer:
     return ColumnTransformer(
-        [("features", "passthrough", FEATURE_COLUMNS)],
+        [("features", "passthrough", list(columns or FEATURE_COLUMNS))],
         remainder="drop",
         verbose_feature_names_out=False,
     ).set_output(transform="pandas")
@@ -148,11 +148,11 @@ def ridge_pipeline(alpha: float) -> Pipeline:
     )
 
 
-def lgbm_pipeline(**params) -> Pipeline:
+def lgbm_pipeline(columns: list[str] | None = None, **params) -> Pipeline:
     from lightgbm import LGBMRegressor
 
     model = LGBMRegressor(random_state=42, verbose=-1, **params)
-    return Pipeline([("select", _select_features()), ("model", model)])
+    return Pipeline([("select", _select_features(columns)), ("model", model)])
 
 
 # --- scoring ---------------------------------------------------------------------

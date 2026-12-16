@@ -1,7 +1,7 @@
 """Stage 10 (Member A): the whole SolarSense pipeline as one Prefect flow.
 
     ingest (retries) -> validate -> DeepChecks integrity gate -> features (B)
-      -> train regression (B), classifier (C), clustering (C)
+      -> train regression (B), classifier (C), clustering (C), live models (B)
       -> evaluate -> save if better (B's registry) -> Discord alert
 
 Teammates' stages plug in through a fixed interface (see README, "Interfaces"):
@@ -90,6 +90,17 @@ def train_task(name: str, module: str) -> dict | None:
     return {"name": name, "model": model, "metrics": metrics}
 
 
+@task(name="train live models")
+def train_live_task() -> list[dict]:
+    """B's live models (no cloud or humidity inputs) for the API's real-tomorrow forecast."""
+    trainer = optional_import("solarsense.train_live")
+    if trainer is None:
+        get_run_logger().warning("solarsense.train_live not merged yet; skipping live models")
+        return []
+    models = trainer.train(features=pd.read_parquet(FEATURES_FILE))
+    return [{"name": name, "model": m, "metrics": met} for name, (m, met) in models.items()]
+
+
 @task(name="evaluate")
 def evaluate_task(trained: list[dict]) -> dict[str, dict]:
     metrics = {t["name"]: t["metrics"] for t in trained}
@@ -124,6 +135,7 @@ def retrain(force_download: bool = False, power_url: str = POWER_URL, strict: bo
                 result = train_task(name, module)
                 if result:
                     trained.append(result)
+            trained.extend(train_live_task())
 
         skipped = sorted(set(TRAINERS) - {t["name"] for t in trained})
         if strict and skipped:
