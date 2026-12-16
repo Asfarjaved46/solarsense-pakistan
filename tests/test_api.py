@@ -95,6 +95,10 @@ def test_home_page_is_served(client):
     for path in endpoints + ("/size-system/upload",):
         assert path in page
     assert "/" not in client.get("/openapi.json").json()["paths"]  # kept out of the API docs
+    # electricity use is an explicit choice: typed bills or an uploaded file
+    assert 'name="usage" value="season"' in page
+    assert 'name="usage" value="upload"' in page
+    assert 'download="sample-bills.csv"' in page
 
 
 def test_health(client):

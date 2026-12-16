@@ -191,7 +191,7 @@ no separate hosting.
 
 | "I already have solar" | "I'm planning to get solar" |
 |---|---|
-| city + system size (2 questions) | city, roof space, electricity use, how often power goes out (4 questions) |
+| city + system size (2 questions) | city, roof space, electricity use (summer and winter bills, or a bills file), how often power goes out (4 questions) |
 | next-day units from *their* system, compared with a normal day for that month | recommended kW and panel count, share of the bill covered, roof used |
 | plain-language low-sun warning and what to do (when to run heavy appliances) | battery advice with the reason, and next steps (AEDB-certified installers, DISCO rules) |
 | units per day for each month of the year | the same chart, with their own daily use as a dashed line |
@@ -202,7 +202,8 @@ no separate hosting.
 |---|---|
 | Match the real world | asks for "units" as printed on the bill, roof in sq ft, "load-shedding"; Urdu version with right-to-left layout and Urdu city names |
 | Recognition rather than recall | city picked from a list grouped by province; hints say where to find each number (bill, inverter, invoice) |
-| Minimalist design, progressive disclosure | only 2 or 4 questions; CSV upload and technical details (kWh/m², probabilities, model versions) are folded away |
+| Minimalist design, progressive disclosure | only 2 or 4 questions; technical details (kWh/m², probabilities, model versions) are folded away |
+| Clear choices | electricity use is one explicit choice: type a summer and a winter bill (quickest), or upload a bills file (most accurate, up to 24 months), with a sample file to download. An earlier version folded the upload under a link, and a test user read it as a required spreadsheet |
 | Visibility of system status | busy button, "waking up the service" note on a cold start, the forecast date always shown |
 | Error prevention and recovery | sensible defaults, number keyboards on phones, inline messages under the field in plain words, focus moved to the first problem |
 | Meaningful numbers | "about 22% less than a normal January day", "covers 100% of your bill" instead of raw model outputs |
