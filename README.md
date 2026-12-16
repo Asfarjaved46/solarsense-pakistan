@@ -105,16 +105,11 @@ solarsense.train_clustering.train(features=..., clean=...) -> tuple[model, dict]
 solarsense.train_classifier.predict_low_sun(features, model=None) -> dict | list[dict]
 solarsense.train_clustering.get_zone(city, model=None) -> dict
 solarsense.sizing.size_system(monthly_kwh, city, roof_m2, needs_backup=False) -> dict
-
-# Dimensionality reduction, recommendation, association rules
-solarsense.dimensionality.run(clean) -> dict            # PCA summary + reports/pca_*
-solarsense.train_recommender.train(features=..., clean=...) -> tuple[CityRecommender, dict]
-solarsense.train_association.train(features=..., clean=...) -> tuple[LowSunRules, dict]
 ```
 
 Each `train` receives both the features table and the clean daily table and
 uses whichever it needs. Model names in the registry: `regression`,
-`classifier`, `clustering`, `recommender`, `association`.
+`classifier`, `clustering`.
 
 ### What Member B provides to C and D
 
@@ -140,8 +135,6 @@ One row per city per day; the row for `date` uses only data up to `date`, and
 | `regression` | `val_rmse` | lower |
 | `classifier` | `val_f1` | higher |
 | `clustering` | `silhouette` | higher |
-| `recommender` | `holdout_profile_rmse` | lower |
-| `association` | `holdout_mean_lift` | higher |
 
 Also: `load_latest(name)`, `model_info()` (for `/model-info`),
 `current_version(name)`. A saved regression model is a scikit-learn Pipeline:

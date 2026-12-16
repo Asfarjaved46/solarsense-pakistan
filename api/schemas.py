@@ -135,35 +135,3 @@ class Health(BaseModel):
 
 class ModelInfo(BaseModel):
     models: dict[str, dict]
-
-
-class SimilarCity(BaseModel):
-    city: str
-    province: str
-    zone: str | None = None
-    similarity: float = Field(..., ge=0, le=1, description="1 = same solar climate")
-    annual_mean_ghi: float = Field(..., ge=0, description="kWh/m²/day, 1984-2025 average")
-
-
-class SimilarCities(BaseModel):
-    city: str
-    similar: list[SimilarCity]
-    model_version: int | None
-
-
-class LowSunRule(BaseModel):
-    conditions: list[str] = Field(..., description="items such as cloud_high, rain, winter")
-    text: str
-    support: float = Field(..., ge=0, le=1, description="share of all city-days")
-    confidence: float = Field(
-        ..., ge=0, le=1, description="P(low-sun | conditions), training years"
-    )
-    lift: float = Field(..., ge=0, description="confidence / base rate, training years")
-    holdout_confidence: float = Field(..., ge=0, le=1, description="same, on 2019-2025")
-    holdout_lift: float = Field(..., ge=0)
-
-
-class LowSunPatterns(BaseModel):
-    base_rate: float = Field(..., ge=0, le=1, description="share of low-sun days, training years")
-    rules: list[LowSunRule]
-    model_version: int | None
