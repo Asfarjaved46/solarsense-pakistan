@@ -8,7 +8,6 @@ import requests
 from solarsense import notify as notify_module
 from solarsense.notify import format_metrics, notify, optional_import, send_alert
 
-
 HOOK = "https://discord.com/api/webhooks/123/abc"
 
 
