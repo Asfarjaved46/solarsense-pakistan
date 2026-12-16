@@ -202,7 +202,7 @@ no separate hosting.
 |---|---|
 | Match the real world | asks for "units" as printed on the bill, roof in sq ft, "load-shedding"; Urdu version with right-to-left layout and Urdu city names |
 | Recognition rather than recall | city picked from a list grouped by province; hints say where to find each number (bill, inverter, invoice) |
-| Minimalist design, progressive disclosure | only 2 or 4 questions; CSV upload and technical details (kWh/m², probabilities, model versions) are folded away |
+| Minimalist design, progressive disclosure | only 2 or 4 questions; technical details (kWh/m², probabilities, model versions) are folded away. The bills-file (CSV) upload was removed from the customer page after a test user read it as a required spreadsheet; it stays in the API (`POST /size-system/upload`) for developers and installers |
 | Visibility of system status | busy button, "waking up the service" note on a cold start, the forecast date always shown |
 | Error prevention and recovery | sensible defaults, number keyboards on phones, inline messages under the field in plain words, focus moved to the first problem |
 | Meaningful numbers | "about 22% less than a normal January day", "covers 100% of your bill" instead of raw model outputs |

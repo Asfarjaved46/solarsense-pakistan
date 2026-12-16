@@ -77,8 +77,7 @@
   .hint { display: block; color: var(--muted); font-size: 14.5px; margin: -2px 0 8px; }
   .err { display: block; color: var(--bad); font-size: 14.5px; font-weight: 600; margin-top: 6px; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  select, input[type=number], input[type=file] { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; min-height: 48px; }
-  input[type=file] { padding: 9px; font-size: 15px; }
+  select, input[type=number] { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; min-height: 48px; }
   [aria-invalid=true] { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
   .with-unit { display: flex; gap: 8px; align-items: stretch; }
   .with-unit .unit-tag { display: grid; place-items: center; padding: 0 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
@@ -257,12 +256,6 @@
               </div>
               <span class="err" id="seasonErr" hidden></span>
             </div>
-            <details style="margin-top:14px">
-              <summary data-t="csv_summary">Have many months in a spreadsheet? Upload a CSV instead</summary>
-              <label for="bills" data-t="csv_label">Bills file (CSV)</label>
-              <span class="hint" id="csvHint" data-t="csv_hint">One row per month, in a column named “units” or “kwh”. If you choose a file, we use it instead of the numbers above.</span>
-              <input id="bills" type="file" accept=".csv,text/csv" aria-describedby="csvHint">
-            </details>
           </fieldset>
 
           <fieldset class="field full">
@@ -319,8 +312,6 @@
       units: "Units per month", units_month: "units / month", units_word: "units",
       season_hint: "Summer bills are usually much higher because of fans and ACs. We'll use the average of the two.",
       summer: "Summer bill", winter: "Winter bill",
-      csv_summary: "Have many months in a spreadsheet? Upload a CSV instead", csv_label: "Bills file (CSV)",
-      csv_hint: "One row per month, in a column named “units” or “kwh”. If you choose a file, we use it instead of the numbers above.",
       backup_legend: "How often does your power go out?",
       backup_no: "Rarely: I mainly want a lower bill", backup_yes: "Often: I need power during load-shedding",
       disclaimer: "Estimates from NASA POWER satellite data and SolarSense's models, not a quote. Confirm with a certified installer.",
@@ -349,7 +340,6 @@
       plan_unit: "kW system", plan_panels: "{n} panels of {w} W",
       f_makes: "Solar units a month", f_makes_v: "about {n}",
       f_covers: "Your bill covered", f_roof: "Roof used", f_roof_v: "about {n} of {m} sq ft",
-      plan_basis_bills: "Based on the average of your {n} bills: {u} units a month.",
       plan_basis_season: "Based on the average of your summer and winter bills: {u} units a month.",
       plan_capped: "Your roof is the limit. Covering all your use would need {need} kW, but {fit} kW fits. Solar will still cover about {p} of your use.",
       batt_yes_title: "Add a {kwh} kWh battery",
@@ -391,8 +381,6 @@
       units: "ماہانہ یونٹ", units_month: "یونٹ / ماہانہ", units_word: "یونٹ",
       season_hint: "گرمیوں میں پنکھوں اور اے سی کی وجہ سے بل عموماً کافی زیادہ ہوتا ہے۔ ہم دونوں کی اوسط لیں گے۔",
       summer: "گرمیوں کا بل", winter: "سردیوں کا بل",
-      csv_summary: "کئی مہینوں کا ریکارڈ اسپریڈشیٹ میں ہے؟ اس کی بجائے CSV فائل اپلوڈ کریں", csv_label: "بلوں کی فائل (CSV)",
-      csv_hint: "ہر مہینے کی ایک قطار، \"units\" یا \"kwh\" نام کے کالم میں۔ فائل چنیں گے تو اوپر والے نمبروں کی بجائے فائل استعمال ہو گی۔",
       backup_legend: "آپ کے ہاں بجلی کتنی بار جاتی ہے؟",
       backup_no: "کم ہی: مجھے بس بل کم کرنا ہے", backup_yes: "اکثر: مجھے لوڈشیڈنگ میں بھی بجلی چاہیے",
       disclaimer: "یہ ناسا پاور سیٹلائٹ ڈیٹا اور سولرسینس ماڈلز کے اندازے ہیں، قیمت کی پیشکش نہیں۔ کسی مستند انسٹالر سے تصدیق کریں۔",
@@ -421,7 +409,6 @@
       plan_unit: "کلوواٹ سسٹم", plan_panels: "{w} واٹ کے {n} پینل",
       f_makes: "ماہانہ سولر یونٹ", f_makes_v: "تقریباً {n}",
       f_covers: "بل کا کتنا حصہ", f_roof: "چھت کی جگہ", f_roof_v: "{m} میں سے تقریباً {n} مربع فٹ",
-      plan_basis_bills: "آپ کے {n} بلوں کی اوسط کی بنیاد پر: ماہانہ {u} یونٹ۔",
       plan_basis_season: "گرمیوں اور سردیوں کے بل کی اوسط کی بنیاد پر: ماہانہ {u} یونٹ۔",
       plan_capped: "آپ کی چھت کی جگہ کم ہے۔ پورے استعمال کے لیے {need} کلوواٹ چاہیے، مگر صرف {fit} کلوواٹ لگ سکتا ہے۔ پھر بھی سولر آپ کے استعمال کا تقریباً {p} پورا کرے گا۔",
       batt_yes_title: "{kwh} کلوواٹ آور کی بیٹری لگوائیں",
@@ -658,21 +645,18 @@
   $("planForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const city = $("planCity").value;
-    const file = $("bills").files[0] || null;
     const roofVal = positive($("roof"));
     let ok = fieldError($("roof"), $("roofErr"), roofVal ? "" : t("e_roof"));
     let monthly = null, basis = "one";
     fieldError($("units"), $("unitsErr"), "");
     fieldError([$("summer"), $("winter")], $("seasonErr"), "");
-    if (!file) {
-      if (usageMode() === "one") {
-        monthly = positive($("units"));
-        ok = fieldError($("units"), $("unitsErr"), monthly ? "" : t("e_units")) && ok;
-      } else {
-        const s = positive($("summer")), w = positive($("winter"));
-        monthly = s && w ? (s + w) / 2 : null; basis = "season";
-        ok = fieldError([$("summer"), $("winter")], $("seasonErr"), monthly ? "" : t("e_season")) && ok;
-      }
+    if (usageMode() === "one") {
+      monthly = positive($("units"));
+      ok = fieldError($("units"), $("unitsErr"), monthly ? "" : t("e_units")) && ok;
+    } else {
+      const s = positive($("summer")), w = positive($("winter"));
+      monthly = s && w ? (s + w) / 2 : null; basis = "season";
+      ok = fieldError([$("summer"), $("winter")], $("seasonErr"), monthly ? "" : t("e_season")) && ok;
     }
     if (!ok) { document.querySelector('#planForm [aria-invalid="true"]')?.focus(); return; }
 
@@ -680,18 +664,9 @@
     const needs_backup = document.querySelector('input[name="backup"]:checked').value === "yes";
     try {
       const data = await busy($("planGo"), $("planStatus"), async () => {
-        let size;
-        if (file) {
-          const fd = new FormData();
-          fd.append("file", file); fd.append("city", city);
-          fd.append("roof_m2", String(roof_m2)); fd.append("needs_backup", String(needs_backup));
-          size = await api("/size-system/upload", { method: "POST", body: fd });
-          basis = "bills";
-        } else {
-          size = await postJSON("/size-system", { city, monthly_kwh: Math.round(monthly * 10) / 10, roof_m2, needs_backup });
-        }
+        const size = await postJSON("/size-system", { city, monthly_kwh: Math.round(monthly * 10) / 10, roof_m2, needs_backup });
         const zone = await getZone(city);
-        return { city, size, zone, basis, monthly: size.monthly_kwh_used ?? monthly, roof_sqft: roof_m2 * SQFT_PER_M2, needs_backup };
+        return { city, size, zone, basis, monthly, roof_sqft: roof_m2 * SQFT_PER_M2, needs_backup };
       });
       last.plan = data;
       renderPlan(data, true);
@@ -706,8 +681,7 @@
     const roofUsed = r.kwp * ROOF_M2_PER_KW * SQFT_PER_M2;
     const cityReason = /low-sun/.test(r.battery_reason || "");
     const battBody = needs_backup && cityReason ? t("batt_both", { city: nm(city) }) : needs_backup ? t("batt_backup") : t("batt_city", { city: nm(city) });
-    const basisLine = basis === "bills" ? t("plan_basis_bills", { n: r.bills_read, u: num(monthly, 0) })
-      : basis === "season" ? t("plan_basis_season", { u: num(monthly, 0) }) : "";
+    const basisLine = basis === "season" ? t("plan_basis_season", { u: num(monthly, 0) }) : "";
     const ghi = monthlyGhi(zone);
     const html = `
       <div class="card">

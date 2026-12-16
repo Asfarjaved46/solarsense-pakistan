@@ -90,9 +90,10 @@ def test_home_page_is_served(client):
     assert response.headers["content-type"].startswith("text/html")
     page = response.text
     # the page only calls endpoints that exist
-    endpoints = ("/zones", "/forecast/irradiance", "/forecast/low-sun", "/size-system")
-    for path in endpoints + ("/size-system/upload",):
+    for path in ("/zones", "/forecast/irradiance", "/forecast/low-sun", "/size-system"):
         assert path in page
+    # the bills-file upload is for developers (/docs), not on the customer page
+    assert 'type="file"' not in page
     assert "/" not in client.get("/openapi.json").json()["paths"]  # kept out of the API docs
 
 
