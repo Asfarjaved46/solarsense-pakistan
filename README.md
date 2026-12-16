@@ -18,12 +18,36 @@ See [docs/methodology.md](docs/methodology.md) for the full pipeline diagram.
 
 ## Team
 
-| Member | Role | Owns |
-|---|---|---|
-| A | Data & orchestration | cities, ingestion, validation, DeepChecks suites, Prefect flow |
-| B | Features & regression | features, irradiance forecast, model registry |
-| C | Classification, clustering & sizing | low-sun warning, solar zones, system sizing |
-| D | API & DevOps | FastAPI, Docker, CI/CD |
+| Member | Name | Registration no. | Role |
+|---|---|---|---|
+| A | Muhammad Asfar Javed | 2024356 | Data & orchestration |
+| B | Shiham Raza Hussami | 2024590 | Features, regression & model versioning |
+| C | Muhammad Zaid | 2024491 | Classification, clustering & sizing |
+| D | Yousaf Rehman | 2024490 | API, Docker, CI/CD & deployment |
+
+**Responsibilities and contributions**
+
+- **A: Muhammad Asfar Javed (2024356).** Chose the 30 cities; NASA POWER
+  ingestion with caching and retries (`ingest.py`); validation and cleaning,
+  including the FAO-56 clearness index for 1984–2000 (`validate.py`); DeepChecks
+  integrity gate and drift report (`quality.py`); the Prefect flow with retries,
+  Discord alerts and a monthly schedule (`flows/retrain.py`); test fixtures.
+- **B: Shiham Raza Hussami (2024590).** Shared feature table and time split
+  (`features.py`); regression experiments and error analysis
+  (`train_regression.py`, `regression_analysis.py`); model registry
+  (`registry.py`); generation helper (`energy.py`); live forecast for the real
+  tomorrow with NASA + Open-Meteo data and live models (`live.py`,
+  `train_live.py`); bill CSV parsing fix in the API.
+- **C: Muhammad Zaid (2024491).** Low-sun label and classifiers with a tuned
+  threshold (`train_classifier.py`, `classification_analysis.py`); solar-climate
+  zones (`train_clustering.py`, `clustering_analysis.py`); household system
+  sizing with roof cap and battery advice (`sizing.py`).
+- **D: Yousaf Rehman (2024490).** FastAPI service and the English/Urdu customer
+  page (`api/`); multi-stage Dockerfile and docker-compose; the GitHub Actions
+  pipeline (`.github/workflows/ci.yml`); deployment on Railway; architecture docs.
+
+Each member's report section is in `docs/report_member_a.md` to
+`docs/report_member_d.md`; every member wrote tests for their own code.
 
 ## Quick start
 
@@ -40,6 +64,7 @@ python -m solarsense.features        # -> data/features/features.parquet
 python -m solarsense.train_regression --save   # experiments, plots, best model -> models/
 python -m solarsense.train_classifier --save   # low-sun classifier, plots, best -> models/
 python -m solarsense.train_clustering --save   # solar zones + city_stats.json -> models/
+python -m solarsense.train_live --save         # live models for the real-tomorrow forecast
 pytest -q
 ```
 
