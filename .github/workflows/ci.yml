@@ -76,6 +76,7 @@ jobs:
           .github/scripts/step.sh "smoke regression" python -m solarsense.train_regression --smoke
           .github/scripts/step.sh "smoke classifier" python -m solarsense.train_classifier --smoke
           .github/scripts/step.sh "smoke clustering" python -m solarsense.train_clustering --smoke
+          .github/scripts/step.sh "smoke live models" python -m solarsense.train_live --smoke
 
       - name: Upload test and DeepChecks reports
         if: always()
@@ -205,6 +206,8 @@ jobs:
           curl -fsS -X POST http://localhost:8000/size-system \
             -H 'Content-Type: application/json' \
             -d '{"city": "Multan", "monthly_kwh": 450, "roof_m2": 40}'
+          # live forecast for the real tomorrow (needs NASA and Open-Meteo; reported, not gated)
+          echo "Live data: $(curl -fsS http://localhost:8000/health | python -c 'import json,sys; print(json.load(sys.stdin).get("live"))')" >> "$GITHUB_STEP_SUMMARY"
           docker logs api | tail -n 20
           docker rm -f api
 

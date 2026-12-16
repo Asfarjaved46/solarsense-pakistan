@@ -19,3 +19,12 @@ classification,logistic_regression,"{""C"": 1.0, ""class_weight"": ""balanced""}
 classification,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",train,,,,382620,87.6,True,2026-12-14T11:08:52+00:00,,0.4219,0.7552,0.5413,0.5699,0.59
 classification,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",validation,,,,43830,87.6,True,2026-12-14T11:08:52+00:00,,0.3747,0.5626,0.4498,0.4076,0.59
 classification,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",test,,,,32880,87.6,True,2026-12-14T11:08:52+00:00,,0.3615,0.5149,0.4248,0.3788,0.59
+regression_live,persistence,{},train,0.9922,0.617,0.6524,382620,0.0,False,2026-12-16T13:26:17+00:00,,,,,,
+regression_live,persistence,{},validation,1.0459,0.6683,0.6442,43830,0.0,False,2026-12-16T13:26:17+00:00,,,,,,
+regression_live,persistence,{},test,1.0378,0.663,0.608,32880,0.0,False,2026-12-16T13:26:17+00:00,,,,,,
+regression_live,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",train,0.7607,0.5153,0.7957,382620,18.0,True,2026-12-16T13:26:17+00:00,,,,,,
+regression_live,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",validation,0.8917,0.607,0.7414,43830,18.0,True,2026-12-16T13:26:17+00:00,,,,,,
+regression_live,lightgbm,"{""learning_rate"": 0.05, ""num_leaves"": 31, ""n_estimators"": 1000}",test,0.9089,0.6148,0.6993,32880,18.0,True,2026-12-16T13:26:17+00:00,,,,,,
+classification_live,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",train,,,,382620,53.6,True,2026-12-16T13:27:18+00:00,,0.4134,0.7004,0.5199,0.5288,0.61
+classification_live,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",validation,,,,43830,53.6,True,2026-12-16T13:27:18+00:00,,0.3583,0.5225,0.4251,0.3781,0.61
+classification_live,random_forest,"{""n_estimators"": 100, ""max_depth"": 20, ""min_samples_leaf"": 30}",test,,,,32880,53.6,True,2026-12-16T13:27:18+00:00,,0.3381,0.4839,0.3981,0.3591,0.61

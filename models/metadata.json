@@ -82,5 +82,68 @@
       }
     ],
     "rejected": []
+  },
+  "regression_live": {
+    "current": 1,
+    "versions": [
+      {
+        "version": 1,
+        "file": "regression_live_v1.joblib",
+        "saved_at": "2026-12-16T13:27:19+00:00",
+        "metrics": {
+          "model": "lightgbm",
+          "params": "{\"learning_rate\": 0.05, \"num_leaves\": 31, \"n_estimators\": 1000}",
+          "train_rmse": 0.7607,
+          "train_mae": 0.5153,
+          "train_r2": 0.7957,
+          "val_rmse": 0.8917,
+          "val_mae": 0.607,
+          "val_r2": 0.7414,
+          "test_rmse": 0.9089,
+          "test_mae": 0.6148,
+          "test_r2": 0.6993,
+          "persistence_val_rmse": 1.0459,
+          "skill_vs_persistence": 0.1474,
+          "features": 20,
+          "trained_at": "2026-12-16T13:26:17+00:00"
+        }
+      }
+    ],
+    "rejected": []
+  },
+  "classifier_live": {
+    "current": 1,
+    "versions": [
+      {
+        "version": 1,
+        "file": "classifier_live_v1.joblib",
+        "saved_at": "2026-12-16T13:27:19+00:00",
+        "metrics": {
+          "model": "random_forest",
+          "params": "{\"n_estimators\": 100, \"max_depth\": 20, \"min_samples_leaf\": 30}",
+          "threshold": 0.61,
+          "low_sun_ratio": 0.7,
+          "low_sun_share_train": 0.076,
+          "train_precision": 0.4134,
+          "train_recall": 0.7004,
+          "train_f1": 0.5199,
+          "train_pr_auc": 0.5288,
+          "train_accuracy": 0.9017,
+          "val_precision": 0.3583,
+          "val_recall": 0.5225,
+          "val_f1": 0.4251,
+          "val_pr_auc": 0.3781,
+          "val_accuracy": 0.8503,
+          "test_precision": 0.3381,
+          "test_recall": 0.4839,
+          "test_f1": 0.3981,
+          "test_pr_auc": 0.3591,
+          "test_accuracy": 0.8475,
+          "features": 20,
+          "trained_at": "2026-12-16T13:27:18+00:00"
+        }
+      }
+    ],
+    "rejected": []
   }
 }

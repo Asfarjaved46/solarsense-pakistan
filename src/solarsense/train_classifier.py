@@ -133,9 +133,9 @@ def low_sun_share_by_city(df: pd.DataFrame, labels: pd.Series) -> pd.DataFrame:
 # --- models & threshold wrapper --------------------------------------------------
 
 
-def _select_features() -> ColumnTransformer:
+def _select_features(columns: list[str] | None = None) -> ColumnTransformer:
     return ColumnTransformer(
-        [("features", "passthrough", FEATURE_COLUMNS)],
+        [("features", "passthrough", list(columns or FEATURE_COLUMNS))],
         remainder="drop",
         verbose_feature_names_out=False,
     ).set_output(transform="pandas")
@@ -159,14 +159,14 @@ def logistic_pipeline(c_reg: float = 1.0) -> Pipeline:
     )
 
 
-def rf_pipeline(**params) -> Pipeline:
+def rf_pipeline(columns: list[str] | None = None, **params) -> Pipeline:
     model = RandomForestClassifier(
         class_weight="balanced",
         random_state=42,
         n_jobs=-1,
         **params,
     )
-    return Pipeline([("select", _select_features()), ("model", model)])
+    return Pipeline([("select", _select_features(columns)), ("model", model)])
 
 
 # --- scoring & tuning ------------------------------------------------------------

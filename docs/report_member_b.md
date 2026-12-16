@@ -187,6 +187,76 @@ electricity, kWh/day = irradiance × kWp × 0.78. The 0.78 performance ratio
 covers heat, dust, wiring and inverter losses. C's sizing and D's API both use
 this one function, so the numbers agree everywhere.
 
+## Forecasting the real tomorrow (live models)
+
+The API forecasts the real tomorrow in Pakistan time, every day. NASA POWER
+alone cannot do that, because it publishes late (checked for Lahore on
+16 Dec 2026):
+
+| NASA input | Latest day available | Days behind |
+|---|---|---|
+| Irradiance (the target) | 11 Dec | 5 |
+| Temperature, humidity | 13 Dec | 3 |
+| Clear-sky irradiance | 30 Nov | 16 |
+| Cloud amount, clearness index | 29 Sep | 78 |
+
+**Options tested.** A direct 6-day-ahead model on NASA data alone (the gap from
+NASA's newest day to tomorrow) has a test RMSE of 1.067, against 1.099 for the
+long-term average: almost no skill. So the missing recent days are filled from
+**Open-Meteo** (free, no key, one request for all 30 cities). Over the last
+3 months in Lahore its daily irradiance follows NASA closely (correlation 0.965,
+typical difference 0.31 kWh/m²) and so does temperature (0.975). Humidity does
+not (+16 points), and NASA's cloud amount is too late to use.
+
+**How it works** (`src/solarsense/live.py`, refreshed by the API every 3 hours):
+
+1. Download NASA's last 120 days and Open-Meteo's last 100 days up to today.
+2. Per city, fit a correction on the days both have: irradiance ratio
+   (0.82 Skardu to 1.12 Sialkot) and temperature offset (up to −15 °C in the
+   mountains, where NASA's grid cell sits far higher than the town).
+3. NASA values always win; corrected Open-Meteo fills only the days NASA has
+   not published; the clearness index of a filled day is derived like A's
+   pre-2001 values (irradiance ÷ top-of-atmosphere irradiance).
+4. The **live models** forecast tomorrow from those 30 days.
+
+**Live models** (`src/solarsense/train_live.py`): the chosen settings of the
+evaluated models, same split, on 20 of the 30 features (cloud and humidity
+lags and rolling means removed). The evaluated models and their results above
+are unchanged.
+
+| Model | Inputs | Validation | Test |
+|---|---|---|---|
+| Regression, evaluated (LightGBM) | 30 | RMSE 0.866 | RMSE 0.880 |
+| Regression, live (LightGBM) | 20 | RMSE 0.892 | RMSE 0.909 |
+| Low-sun, evaluated (Random Forest) | 30 | F1 0.450 | F1 0.425 |
+| Low-sun, live (Random Forest, threshold 0.61) | 20 | F1 0.425 | F1 0.398 |
+
+The live regression is still 14.7% better than persistence on validation.
+Losing cloud costs the low-sun warning about 0.03 F1; its test PR-AUC (0.359)
+is still 3.5× the no-skill rate (0.104).
+
+**Replay of the live setup.** For each day from 30 Oct to 10 Dec 2026, the model
+saw NASA only up to 5 days earlier plus corrected Open-Meteo after that, and
+forecast the next day (857 city-days where NASA's own inputs also existed):
+
+| Inputs | RMSE (kWh/m²/day) |
+|---|---|
+| Live model, all-NASA inputs (not possible in real time) | 0.689 |
+| Live model, NASA + Open-Meteo (what the API does) | 0.708 |
+| Persistence on NASA's "today" | 0.801 |
+| Persistence on Open-Meteo's "today" | 0.721 |
+
+Filling the last days costs about 3% accuracy. The live forecast beats
+persistence on NASA data by 12%, but beats persistence on the same filled
+inputs by only 2% in this short window. Late autumn is the easiest season, so
+42 days are not enough to judge; the test-year numbers above remain the main
+evaluation.
+
+**Fallbacks.** If NASA fails, Open-Meteo fills every recent day without the
+correction. If Open-Meteo fails, the last good data is kept. With no live data,
+the evaluated models answer from the bundled history (`"mode": "archive"`).
+A city is used live only if all 30 recent days have every input.
+
 ## Testing (Member B)
 
 - `tests/test_features.py`: lag and target alignment, no future information,
@@ -199,6 +269,14 @@ this one function, so the numbers agree everywhere.
   be physically sensible, and the `train()` interface the Prefect flow calls.
 - CI smoke run: `python -m solarsense.train_regression --smoke` trains every
   model family on the fixtures in a few seconds.
+- `tests/test_live.py`: live features drop cloud and humidity; the correction
+  recovers a known ratio and offset and stays in bounds; NASA values win and
+  Open-Meteo fills only the gap up to today; a city missing a day is not used;
+  "today" is Pakistan time; Open-Meteo units; a NASA outage; live models train
+  and load through the registry. No network: downloads are faked.
+- `tests/test_api.py`: live forecasts are dated the real tomorrow; a city
+  without full live data falls back to the archive; custom history uses the
+  evaluated model.
 
 ## Limitations and future work
 
@@ -222,6 +300,9 @@ this one function, so the numbers agree everywhere.
 - **Why did LightGBM beat Ridge, and why only by 2%?** The main signal (today
   plus the recent average plus the solar ceiling) is nearly linear. Trees add
   the non-linear caps and the season-by-place interactions.
+- **How is the forecast for the real tomorrow?** NASA is 5 days late, so the
+  API fills the gap with Open-Meteo, corrected per city onto NASA's scale, and
+  uses live models without cloud and humidity (cloud is 11 weeks late).
 - **How does the registry stop a bad model shipping?** A new version is promoted
   only if it beats the current one on validation; otherwise it is logged as
   rejected and the API keeps serving the old one.

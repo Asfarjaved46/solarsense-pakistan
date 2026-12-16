@@ -27,6 +27,11 @@ def main() -> None:
         model, metrics = trainer.train(features=features, clean=clean, smoke=True, write=False)
         version = save_model(model, name, metrics)
         print(f"{name}: smoke model saved as v{version} in {models_dir()}")
+    from solarsense import train_live
+
+    for name, (model, metrics) in train_live.train(features, smoke=True, write=False).items():
+        version = save_model(model, name, metrics)
+        print(f"{name}: smoke model saved as v{version} in {models_dir()}")
 
 
 if __name__ == "__main__":
