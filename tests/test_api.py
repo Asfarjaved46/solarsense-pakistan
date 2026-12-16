@@ -9,6 +9,7 @@ saves them to a temporary registry, and starts the app against that.
 from __future__ import annotations
 
 import io
+import re
 
 import pandas as pd
 import pytest
@@ -256,3 +257,56 @@ def test_size_from_uploaded_bills(client):
 )
 def test_upload_rejects_bad_files(client, csv_text):
     assert _upload(client, csv_text).status_code == 422
+
+
+# --- bill CSVs as people really export them -------------------------------------
+
+BOM = "\ufeff"  # Excel's "CSV UTF-8" starts the file with this
+
+
+@pytest.mark.parametrize(
+    ("csv_text", "expected"),
+    [
+        ('Month,Units\nMay,610\nJun,"1,250"\nJul,"1,180"\nAug,690\n', [610, 1250, 1180, 690]),
+        ("Month,Units\nJan,180 kWh\nFeb,210 units\nMar,320\n", [180, 210, 320]),
+        ("Billing Month,Units Consumed,Amount (Rs)\nJan,180,9500\nFeb,210,11200\n", [180, 210]),
+        ("Month,Units (kWh)\nJan,180\nFeb,210\n", [180, 210]),
+        (BOM + "Month,Units,Amount (Rs)\nJan,180,9500\nFeb,210,11200\n", [180, 210]),
+        ("Month;Units\nJan;180\nFeb;210\n", [180, 210]),
+        ("Month,kWh\nJan,180\n\nFeb,210\n,\n", [180, 210]),  # blank rows skipped
+        ("units\n450.5\n", [450.5]),
+    ],
+)
+def test_read_bills_formats(csv_text, expected):
+    from api.service import read_bills
+
+    assert read_bills(csv_text.encode()) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    ("csv_text", "message"),
+    [
+        ("Month,Units\nJan,180\nFeb,about 200\nMar,320\n", "row 3: 'about 200'"),
+        ('Month,Units\nJan,"1,5"\n', "row 2: '1,5'"),  # not a thousands comma
+        ("Month,Units\nJan,180\nFeb,-50\n", "positive"),
+        ("Month,Amount (Rs)\nJan,9500\nFeb,11200\n", "found columns: ['Month', 'Amount (Rs)']"),
+    ],
+)
+def test_read_bills_never_drops_a_month_silently(csv_text, message):
+    from api.service import read_bills
+
+    with pytest.raises(ValueError, match=re.escape(message)):
+        read_bills(csv_text.encode())
+
+
+def test_upload_with_thousands_commas_sizes_from_every_month(client):
+    r = _upload(client, 'Month,Units\nMay,610\nJun,"1,250"\nJul,"1,180"\nAug,690\n')
+    assert r.status_code == 200, r.text
+    assert r.json()["bills_read"] == 4
+    assert r.json()["monthly_kwh_used"] == pytest.approx(932.5)
+
+
+def test_upload_names_the_bad_row(client):
+    r = _upload(client, "Month,Units\nJan,180\nFeb,n/a\n")
+    assert r.status_code == 422
+    assert "row 3" in r.text
