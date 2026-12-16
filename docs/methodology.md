@@ -25,6 +25,12 @@ flowchart TD
         S[sizing.py<br/>kWp + battery advice]
     end
 
+    subgraph X["Dimensionality reduction, recommendation, association"]
+        PCA[PCA<br/>17 city features → 3 components, 95% of variance]
+        REC[Recommender<br/>cities like yours: neighbours in PCA space]
+        AR[Association rules<br/>Apriori: weather patterns → low-sun day]
+    end
+
     subgraph D["Member D · API and DevOps"]
         API[FastAPI service]
         DK[Docker image]
@@ -34,11 +40,13 @@ flowchart TD
     C --> I --> V --> Q --> F
     F --> R & K
     V --> Z
-    R & K & Z --> G
+    V --> PCA --> REC
+    V --> AR
+    R & K & Z & REC & AR --> G
     G --> API
     R & K & Z --> S --> API
     API --> DK --> CI
-    P{{Prefect flow · monthly schedule<br/>Discord alert on success / failure}} -.orchestrates.-> I & V & Q & F & R & K & Z & G
+    P{{Prefect flow · monthly schedule<br/>Discord alert on success / failure}} -.orchestrates.-> I & V & Q & F & R & K & Z & PCA & REC & AR & G
 ```
 
 ## Stage by stage
@@ -53,6 +61,9 @@ flowchart TD
 | 6 | Classification (low-sun day) | C | classifier |
 | 7 | Clustering (solar zones) | C | zone per city |
 | 8 | System sizing | C | `sizing.py` |
+| 8a | Dimensionality reduction (PCA of city climates) | — | `reports/pca_*.csv`, `pca_city_map.png` |
+| 8b | Recommendation (cities like yours) | — | `recommender` model, `reports/recommendations.csv` |
+| 8c | Association rules (low-sun patterns) | — | `association` model, `reports/association_rules.csv` |
 | 9 | Versioning | B | `models/`, `metadata.json` |
 | 10 | Prefect orchestration | A | `flows/retrain.py` |
 | 11 | DeepChecks (A writes, D runs in CI) | A, D | `reports/deepchecks/*.html` |

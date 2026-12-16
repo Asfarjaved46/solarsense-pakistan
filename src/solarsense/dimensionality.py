@@ -167,10 +167,20 @@ def run(clean: pd.DataFrame, zones: dict[str, str] | None = None, write: bool = 
     """Prefect stage: PCA of the city table, report files, and a summary for the alert."""
     result = fit_pca(build_city_table(clean))
     if write:
-        write_report(result, zones)
+        write_report(result, zones if zones is not None else _known_zones())
     for line in describe_components(result):
         log.info(line)
     return summary(result)
+
+
+def _known_zones() -> dict[str, str] | None:
+    """Zone per city from C's committed city_stats.json, to colour the PCA map."""
+    try:
+        from solarsense.train_clustering import load_city_stats
+
+        return {city: stats["zone"] for city, stats in load_city_stats().items()}
+    except Exception:  # the map is a report extra; never fail the flow for it
+        return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -178,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     result = fit_pca(build_city_table(pd.read_parquet(CLEAN_FILE)))
-    write_report(result)
+    write_report(result, _known_zones())
     print(summary(result))
     for line in describe_components(result):
         print(line)

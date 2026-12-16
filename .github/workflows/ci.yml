@@ -177,7 +177,7 @@ jobs:
       - name: Bundle the latest history for the API
         run: |
           python scripts/make_serving_history.py
-          python -c "from solarsense.registry import load_latest; [load_latest(n) for n in ('regression','classifier','clustering')]; print('models ok')"
+          python -c "from solarsense.registry import load_latest; [load_latest(n) for n in ('regression','classifier','clustering','recommender','association')]; print('models ok')"
 
       - name: Image name
         run: |
