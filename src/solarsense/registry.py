@@ -32,6 +32,8 @@ PRIMARY_METRICS: dict[str, tuple[str, bool]] = {
     "regression": ("val_rmse", False),
     "classifier": ("val_f1", True),
     "clustering": ("silhouette", True),
+    "recommender": ("holdout_profile_rmse", False),
+    "association": ("holdout_mean_lift", True),
 }
 
 

@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from api import service
@@ -27,7 +27,9 @@ from api.schemas import (
     Health,
     IrradianceForecast,
     LowSunForecast,
+    LowSunPatterns,
     ModelInfo,
+    SimilarCities,
     SizeRequest,
     SizeResponse,
     ZoneDetail,
@@ -39,7 +41,7 @@ from solarsense.sizing import size_system
 log = logging.getLogger("solarsense.api")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
-MODEL_NAMES = ("regression", "classifier", "clustering")
+MODEL_NAMES = ("regression", "classifier", "clustering", "recommender", "association")
 HOME_PAGE = Path(__file__).parent / "static" / "index.html"
 state: dict = {}
 
@@ -71,8 +73,9 @@ app = FastAPI(
     title="SolarSense Pakistan",
     version="1.0.0",
     description=(
-        "Rooftop solar forecasts for 30 Pakistani cities from NASA POWER data: tomorrow's "
-        "sunlight and generation, low-sun warnings, solar-climate zones and system sizing."
+        "Rooftop solar for 30 Pakistani cities from NASA POWER data: next-day sunlight and "
+        "generation from the latest data, low-sun warnings, solar-climate zones, similar "
+        "cities, weather patterns behind low-sun days, and system sizing."
     ),
     lifespan=lifespan,
 )
@@ -168,6 +171,31 @@ def zone_for_city(city: str):
         return get_zone(name, model=state["models"]["clustering"])
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
+
+
+@app.get("/recommend/similar-cities/{city}", response_model=SimilarCities, tags=["recommend"])
+def similar_cities(city: str, k: Annotated[int, Query(ge=1, le=10)] = 3):
+    """The `k` cities whose solar climate is most like this city's (PCA-space neighbours)."""
+    try:
+        name = service.normalise_city(city)
+        similar = state["models"]["recommender"].similar(name, k)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    zones = state["city_stats"]
+    for item in similar:
+        item["zone"] = zones.get(item["city"], {}).get("zone")
+    return {"city": name, "similar": similar, "model_version": state["versions"]["recommender"]}
+
+
+@app.get("/insights/low-sun-patterns", response_model=LowSunPatterns, tags=["insights"])
+def low_sun_patterns(limit: Annotated[int, Query(ge=1, le=20)] = 5):
+    """Weather patterns that come before or with low-sun days (association rules)."""
+    rules = state["models"]["association"]
+    return {
+        "base_rate": round(rules.base_rate, 4),
+        "rules": rules.describe(limit),
+        "model_version": state["versions"]["association"],
+    }
 
 
 @app.post("/size-system", response_model=SizeResponse, tags=["sizing"])
