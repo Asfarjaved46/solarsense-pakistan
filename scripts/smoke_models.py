@@ -9,7 +9,13 @@ the image starts and answers; they only know the fixture cities (Lahore, Quetta)
 
 from __future__ import annotations
 
-from solarsense import train_classifier, train_clustering, train_regression
+from solarsense import (
+    train_association,
+    train_classifier,
+    train_clustering,
+    train_recommender,
+    train_regression,
+)
 from solarsense.config import FIXTURES_DIR
 from solarsense.features import build_features
 from solarsense.registry import models_dir, save_model
@@ -23,6 +29,8 @@ def main() -> None:
         ("regression", train_regression),
         ("classifier", train_classifier),
         ("clustering", train_clustering),
+        ("recommender", train_recommender),
+        ("association", train_association),
     ]:
         model, metrics = trainer.train(features=features, clean=clean, smoke=True, write=False)
         version = save_model(model, name, metrics)

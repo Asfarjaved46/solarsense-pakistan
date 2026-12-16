@@ -123,6 +123,7 @@
   .fact .v { font-weight: 700; font-size: 18px; }
   .meter { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 8px; }
   .meter span { display: block; height: 100%; background: var(--good); }
+  .similar { font-size: 15px; color: var(--muted); margin: 10px 0 0; }
   .zone-tag { display: inline-block; background: var(--sun-soft); color: var(--sun-text); font-weight: 650; font-size: 14.5px; padding: 4px 12px; border-radius: 99px; }
   .chart { width: 100%; height: auto; display: block; margin-top: 10px; direction: ltr; }
   .chart text { font: 12px system-ui, sans-serif; fill: var(--muted); }
@@ -340,6 +341,7 @@
       year_sub_plan: "Average units per day this system makes in each month. The dashed line is your average daily use.",
       legend_solar: "Solar units per day", legend_use: "Your use per day", legend_now: "Forecast month",
       zone_line: "{city}'s solar climate: {zone}", lowdays: "about {n} low-sun days a year",
+      similar_line: "Cities with a similar solar climate: {list}",
       tech: "Technical details",
       t_irr: "Sunlight on panels", t_prob: "Low-sun probability", t_data: "Data up to", t_model: "Model versions", t_avg: "City average sunlight", t_kwh_m2: "kWh/m² per day",
       plan_title_r: "Your recommended system",
@@ -414,6 +416,7 @@
       year_sub_plan: "ہر مہینے یہ سسٹم روزانہ اوسطاً کتنے یونٹ بناتا ہے۔ ڈیش والی لکیر آپ کا روزانہ اوسط استعمال ہے۔",
       legend_solar: "روزانہ سولر یونٹ", legend_use: "آپ کا روزانہ استعمال", legend_now: "پیشگوئی کا مہینہ",
       zone_line: "{city} کی سولر آب و ہوا: {zone}", lowdays: "سال میں تقریباً {n} دن کم دھوپ والے",
+      similar_line: "ملتے جلتے سولر موسم والے شہر: {list}",
       tech: "تکنیکی تفصیل",
       t_irr: "پینلز پر دھوپ", t_prob: "کم دھوپ کا امکان", t_data: "ڈیٹا کب تک", t_model: "ماڈل ورژن", t_avg: "شہر کی اوسط دھوپ", t_kwh_m2: "کلوواٹ آور فی مربع میٹر روزانہ",
       plan_title_r: "آپ کے لیے تجویز کردہ سسٹم",
@@ -511,6 +514,11 @@
     return body;
   }
   const postJSON = (path, data) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const similarCache = {};
+  const getSimilar = (city) => (similarCache[city] ||= api("/recommend/similar-cities/" + encodeURIComponent(city) + "?k=3")
+    .then((r) => r.similar.map((c) => c.city)).catch(() => { delete similarCache[city]; return []; }));
+  const similarLine = (cities) => cities && cities.length
+    ? `<p class="similar">${esc(t("similar_line", { list: cities.map(nm).join(lang === "ur" ? "، " : ", ") }))}</p>` : "";
   const zoneCache = {};
   const getZone = (city) => (zoneCache[city] ||= api("/zones/" + encodeURIComponent(city)).catch((e) => { delete zoneCache[city]; throw e; }));
 
@@ -589,12 +597,13 @@
     const city = $("haveCity").value;
     try {
       const data = await busy($("haveGo"), $("haveStatus"), async () => {
-        const [irr, low, zone] = await Promise.all([
+        const [irr, low, zone, similar] = await Promise.all([
           postJSON("/forecast/irradiance", { city, kwp: kw }),
           postJSON("/forecast/low-sun", { city }),
           getZone(city),
+          getSimilar(city),
         ]);
-        return { city, kw, irr, low, zone };
+        return { city, kw, irr, low, zone, similar };
       });
       last.have = data;
       renderHave(data, true);
@@ -604,7 +613,7 @@
   });
 
   function renderHave(d, move = false) {
-    const { city, kw, irr, low, zone } = d;
+    const { city, kw, irr, low, zone, similar } = d;
     const pr = irr.irradiance_kwh_m2 > 0 ? irr.expected_kwh / (irr.irradiance_kwh_m2 * kw) : DEFAULT_PR;
     const ghi = monthlyGhi(zone);
     const m = new Date(irr.forecast_date + "T00:00:00").getMonth();
@@ -633,6 +642,7 @@
         <h2>${esc(t("year_title"))}</h2>
         <p class="sub">${esc(t("year_sub_have", { kw: num(kw), city: nm(city) }))}</p>
         <span class="zone-tag">${esc(t("zone_line", { city: nm(city), zone: nm(zone.zone) }))}</span>
+        ${similarLine(similar)}
         ${monthlyChart({ perDay: ghi.map((g) => g * kw * pr), highlight: m })}
         <details style="margin-top:16px" class="tech">
           <summary>${esc(t("tech"))}</summary>
@@ -694,8 +704,8 @@
         } else {
           size = await postJSON("/size-system", { city, monthly_kwh: Math.round(monthly * 10) / 10, roof_m2, needs_backup });
         }
-        const zone = await getZone(city);
-        return { city, size, zone, basis: mode === "upload" ? "bills" : "season", monthly: size.monthly_kwh_used ?? monthly, roof_sqft: roof_m2 * SQFT_PER_M2, needs_backup };
+        const [zone, similar] = await Promise.all([getZone(city), getSimilar(city)]);
+        return { city, size, zone, similar, basis: mode === "upload" ? "bills" : "season", monthly: size.monthly_kwh_used ?? monthly, roof_sqft: roof_m2 * SQFT_PER_M2, needs_backup };
       });
       last.plan = data;
       renderPlan(data, true);
@@ -705,7 +715,7 @@
   });
 
   function renderPlan(d, move = false) {
-    const { city, size: r, zone, basis, monthly, roof_sqft, needs_backup } = d;
+    const { city, size: r, zone, similar, basis, monthly, roof_sqft, needs_backup } = d;
     const covers = Math.min(1, r.expected_monthly_kwh / monthly);
     const roofUsed = r.kwp * ROOF_M2_PER_KW * SQFT_PER_M2;
     const cityReason = /low-sun/.test(r.battery_reason || "");
@@ -734,6 +744,7 @@
         <h2>${esc(t("year_title"))}</h2>
         <p class="sub">${esc(t("year_sub_plan"))}</p>
         <span class="zone-tag">${esc(t("zone_line", { city: nm(city), zone: nm(zone.zone) }))}</span>
+        ${similarLine(similar)}
         ${monthlyChart({ perDay: ghi.map((g) => g * r.kwp * DEFAULT_PR), useLine: monthly / 30 })}
       </div>`;
     if (move) showResult($("planOut"), html); else $("planOut").innerHTML = html;

@@ -46,6 +46,9 @@ def test_optional_import():
 
 
 def test_format_metrics():
-    text = format_metrics({"regression": {"val_rmse": 0.4123, "version": 2}})
-    assert text == "regression: val_rmse=0.412, version=2"
+    # known models show only their key scores, so the alert stays short
+    text = format_metrics({"regression": {"val_rmse": 0.4123, "train_rmse": 0.3, "version": 2}})
+    assert text == "regression: val_rmse=0.412"
+    # other models show everything they reported
+    assert format_metrics({"other": {"a": 0.5, "b": 2}}) == "other: a=0.500, b=2"
     assert format_metrics({}) == "(no models trained)"
