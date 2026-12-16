@@ -155,7 +155,9 @@ class LowSunRule(BaseModel):
     conditions: list[str] = Field(..., description="items such as cloud_high, rain, winter")
     text: str
     support: float = Field(..., ge=0, le=1, description="share of all city-days")
-    confidence: float = Field(..., ge=0, le=1, description="P(low-sun | conditions), training years")
+    confidence: float = Field(
+        ..., ge=0, le=1, description="P(low-sun | conditions), training years"
+    )
     lift: float = Field(..., ge=0, description="confidence / base rate, training years")
     holdout_confidence: float = Field(..., ge=0, le=1, description="same, on 2019-2025")
     holdout_lift: float = Field(..., ge=0)

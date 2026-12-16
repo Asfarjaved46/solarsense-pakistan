@@ -144,8 +144,13 @@ def _plot_city_map(result: PcaResult, city_map: pd.DataFrame, path: Path) -> Non
     for name, group in groups:
         ax.scatter(group["PC1"], group["PC2"], s=40, label=str(name))
     for _, row in city_map.iterrows():
-        ax.annotate(row["city"], (row["PC1"], row["PC2"]), fontsize=8, xytext=(3, 3),
-                    textcoords="offset points")
+        ax.annotate(
+            row["city"],
+            (row["PC1"], row["PC2"]),
+            fontsize=8,
+            xytext=(3, 3),
+            textcoords="offset points",
+        )
     ax.set_xlabel(f"PC1 ({result.explained[0]:.0%} of variance)")
     ax.set_ylabel(f"PC2 ({result.explained[1]:.0%} of variance)")
     ax.set_title("Pakistani cities in PCA space of solar-climate features")

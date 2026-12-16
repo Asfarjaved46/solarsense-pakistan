@@ -55,8 +55,20 @@ MAX_CONDITIONS = 3
 RULES_FILE = REPORTS_DIR / "association_rules.csv"
 RESULTS_FILE = REPORTS_DIR / "association_results.json"
 
-SEASONS = {12: "winter", 1: "winter", 2: "winter", 3: "spring", 4: "spring", 5: "spring",
-           6: "monsoon", 7: "monsoon", 8: "monsoon", 9: "monsoon", 10: "autumn", 11: "autumn"}
+SEASONS = {
+    12: "winter",
+    1: "winter",
+    2: "winter",
+    3: "spring",
+    4: "spring",
+    5: "spring",
+    6: "monsoon",
+    7: "monsoon",
+    8: "monsoon",
+    9: "monsoon",
+    10: "autumn",
+    11: "autumn",
+}
 ITEM_TEXT = {
     "winter": "it is winter (Dec-Feb)",
     "spring": "it is spring (Mar-May)",
@@ -84,7 +96,10 @@ RELATIVE = {  # item -> (column, quantile, "high" or "low")
 def split_years(clean: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Train / holdout by year; on short data (test fixtures) the first 70% of dates."""
     dates = pd.to_datetime(clean["date"])
-    train, holdout = clean[dates.dt.year.isin(TRAIN_YEARS)], clean[dates.dt.year.isin(HOLDOUT_YEARS)]
+    train, holdout = (
+        clean[dates.dt.year.isin(TRAIN_YEARS)],
+        clean[dates.dt.year.isin(HOLDOUT_YEARS)],
+    )
     if train.empty or holdout.empty:
         cut = dates.quantile(0.7)
         train, holdout = clean[dates <= cut], clean[dates > cut]
@@ -144,7 +159,9 @@ def apriori(table: pd.DataFrame, min_support: float, max_len: int) -> dict[froze
         candidates = {a | b for a, b in combinations(level, 2) if len(a | b) == size}
         # Apriori pruning: every subset of a frequent itemset is frequent
         candidates = {
-            c for c in candidates if all(frozenset(s) in frequent for s in combinations(c, size - 1))
+            c
+            for c in candidates
+            if all(frozenset(s) in frequent for s in combinations(c, size - 1))
         }
         level = []
         for c in candidates:
@@ -171,8 +188,14 @@ def rules_for(
         confidence = s / support[antecedent]
         lift = confidence / base if base else 0.0
         if confidence >= min_confidence and lift >= min_lift:
-            rows.append({"antecedent": tuple(sorted(antecedent)), "support": s,
-                         "confidence": confidence, "lift": lift})
+            rows.append(
+                {
+                    "antecedent": tuple(sorted(antecedent)),
+                    "support": s,
+                    "confidence": confidence,
+                    "lift": lift,
+                }
+            )
     rules = pd.DataFrame(rows, columns=["antecedent", "support", "confidence", "lift"])
     if rules.empty:
         return rules
@@ -181,12 +204,18 @@ def rules_for(
     keep = []
     for r in rules.itertuples():
         a = frozenset(r.antecedent)
-        simpler = [best[frozenset(s)] for k in range(1, len(a))
-                   for s in combinations(a, k) if frozenset(s) in best]
+        simpler = [
+            best[frozenset(s)]
+            for k in range(1, len(a))
+            for s in combinations(a, k)
+            if frozenset(s) in best
+        ]
         keep.append(not simpler or r.confidence > max(simpler) + 1e-9)
     rules = rules[keep]
     rules = rules.assign(n_conditions=rules["antecedent"].map(len))
-    return rules.sort_values(["lift", "n_conditions"], ascending=[False, True]).reset_index(drop=True)
+    return rules.sort_values(["lift", "n_conditions"], ascending=[False, True]).reset_index(
+        drop=True
+    )
 
 
 def measure(rules: pd.DataFrame, table: pd.DataFrame, target: str = TARGET) -> pd.DataFrame:
@@ -231,7 +260,8 @@ def train(
         "top_lift": round(float(rules["lift"].max()), 3) if len(rules) else 0.0,
         "top_confidence": round(float(rules["confidence"].max()), 3) if len(rules) else 0.0,
         "holdout_mean_confidence": round(float(rules["holdout_confidence"].mean()), 3)
-        if len(rules) else 0.0,
+        if len(rules)
+        else 0.0,
         "holdout_mean_lift": round(float(rules["holdout_lift"].mean()), 3) if len(rules) else 0.0,
         "min_support": MIN_SUPPORT,
         "min_confidence": MIN_CONFIDENCE,
@@ -264,4 +294,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

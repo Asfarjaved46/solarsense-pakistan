@@ -99,8 +99,13 @@ def test_home_page_is_served(client):
     assert response.headers["content-type"].startswith("text/html")
     page = response.text
     # the page only calls endpoints that exist
-    endpoints = ("/zones", "/forecast/irradiance", "/forecast/low-sun", "/size-system",
-                 "/recommend/similar-cities/")
+    endpoints = (
+        "/zones",
+        "/forecast/irradiance",
+        "/forecast/low-sun",
+        "/size-system",
+        "/recommend/similar-cities/",
+    )
     for path in endpoints + ("/size-system/upload",):
         assert path in page
     assert "/" not in client.get("/openapi.json").json()["paths"]  # kept out of the API docs
@@ -116,7 +121,11 @@ def test_health(client):
     body = r.json()
     assert body["status"] == "ok"
     assert set(body["models"]) == {
-        "regression", "classifier", "clustering", "recommender", "association"
+        "regression",
+        "classifier",
+        "clustering",
+        "recommender",
+        "association",
     }
     assert all(v == 1 for v in body["models"].values())
     assert body["cities"] == 30

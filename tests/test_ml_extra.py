@@ -80,8 +80,9 @@ def test_pca_collapses_perfectly_correlated_features():
 
 def test_pca_needs_two_cities():
     with pytest.raises(ValueError):
-        dimensionality.fit_pca(pd.DataFrame({"city": ["a"], "province": ["p"], "x": [1.0]}),
-                               feature_columns=["x"])
+        dimensionality.fit_pca(
+            pd.DataFrame({"city": ["a"], "province": ["p"], "x": [1.0]}), feature_columns=["x"]
+        )
 
 
 # --- recommender ---------------------------------------------------------------------
