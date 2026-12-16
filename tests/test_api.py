@@ -38,20 +38,12 @@ def client(tmp_path_factory):
     features = build_features(clean)
     clean.groupby("city").tail(60).to_csv(history_file, index=False)
 
-    from solarsense import (
-        train_association,
-        train_classifier,
-        train_clustering,
-        train_recommender,
-        train_regression,
-    )
+    from solarsense import train_classifier, train_clustering, train_regression
 
     for name, trainer in [
         ("regression", train_regression),
         ("classifier", train_classifier),
         ("clustering", train_clustering),
-        ("recommender", train_recommender),
-        ("association", train_association),
     ]:
         model, metrics = trainer.train(features=features, clean=clean, smoke=True, write=False)
         save_model(model, name, metrics, directory=models_dir)
@@ -99,13 +91,7 @@ def test_home_page_is_served(client):
     assert response.headers["content-type"].startswith("text/html")
     page = response.text
     # the page only calls endpoints that exist
-    endpoints = (
-        "/zones",
-        "/forecast/irradiance",
-        "/forecast/low-sun",
-        "/size-system",
-        "/recommend/similar-cities/",
-    )
+    endpoints = ("/zones", "/forecast/irradiance", "/forecast/low-sun", "/size-system")
     for path in endpoints + ("/size-system/upload",):
         assert path in page
     assert "/" not in client.get("/openapi.json").json()["paths"]  # kept out of the API docs
@@ -120,13 +106,7 @@ def test_health(client):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert set(body["models"]) == {
-        "regression",
-        "classifier",
-        "clustering",
-        "recommender",
-        "association",
-    }
+    assert set(body["models"]) == {"regression", "classifier", "clustering"}
     assert all(v == 1 for v in body["models"].values())
     assert body["cities"] == 30
     assert "X-Process-Time-Ms" in r.headers
@@ -138,41 +118,6 @@ def test_model_info(client):
     models = r.json()["models"]
     assert {"regression", "classifier", "clustering"} <= set(models)
     assert "val_rmse" in models["regression"]["metrics"]
-    assert "holdout_profile_rmse" in models["recommender"]["metrics"]
-    assert "rules_found" in models["association"]["metrics"]
-
-
-# --- recommender and association rules ------------------------------------------------
-
-
-def test_similar_cities(client):
-    r = client.get("/recommend/similar-cities/ lahore ", params={"k": 3})
-    assert r.status_code == 200
-    body = r.json()
-    assert body["city"] == "Lahore"
-    # the smoke model only knows the two fixture cities, so Lahore's twin is Quetta
-    assert [c["city"] for c in body["similar"]] == ["Quetta"]
-    assert 0 <= body["similar"][0]["similarity"] <= 1
-    assert body["model_version"] == 1
-
-
-def test_similar_cities_unknown_city_is_404(client):
-    assert client.get("/recommend/similar-cities/Atlantis").status_code == 404
-
-
-def test_similar_cities_k_is_bounded(client):
-    assert client.get("/recommend/similar-cities/Lahore", params={"k": 0}).status_code == 422
-
-
-def test_low_sun_patterns(client):
-    r = client.get("/insights/low-sun-patterns", params={"limit": 3})
-    assert r.status_code == 200
-    body = r.json()
-    assert 0 < body["base_rate"] < 1
-    assert len(body["rules"]) <= 3
-    for rule in body["rules"]:
-        assert rule["text"].startswith("When ")
-        assert rule["lift"] >= 1.5
 
 
 # --- forecasts ----------------------------------------------------------------------

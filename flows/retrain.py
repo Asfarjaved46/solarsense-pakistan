@@ -1,8 +1,7 @@
 """Stage 10 (Member A): the whole SolarSense pipeline as one Prefect flow.
 
-    ingest (retries) -> validate -> DeepChecks integrity gate -> PCA -> features (B)
-      -> train regression (B), classifier (C), clustering (C),
-         recommender (PCA space), association rules (low-sun days)
+    ingest (retries) -> validate -> DeepChecks integrity gate -> features (B)
+      -> train regression (B), classifier (C), clustering (C)
       -> evaluate -> save if better (B's registry) -> Discord alert
 
 Teammates' stages plug in through a fixed interface (see README, "Interfaces"):
@@ -43,8 +42,6 @@ TRAINERS = {
     "regression": "solarsense.train_regression",  # Member B
     "classifier": "solarsense.train_classifier",  # Member C
     "clustering": "solarsense.train_clustering",  # Member C
-    "recommender": "solarsense.train_recommender",  # PCA space -> "cities like yours"
-    "association": "solarsense.train_association",  # Apriori rules behind low-sun days
 }
 
 
@@ -79,18 +76,6 @@ def features_task() -> bool:
     table.to_parquet(FEATURES_FILE, index=False)
     get_run_logger().info("features: %d rows x %d columns", *table.shape)
     return True
-
-
-@task(name="dimensionality reduction (PCA)")
-def pca_task() -> dict | None:
-    """PCA of the 30 city climate profiles: report files and a one-line summary."""
-    dimensionality = optional_import("solarsense.dimensionality")
-    if dimensionality is None:
-        get_run_logger().warning("solarsense.dimensionality not merged yet; skipping PCA")
-        return None
-    summary = dimensionality.run(pd.read_parquet(CLEAN_FILE))
-    get_run_logger().info("PCA: %s", summary)
-    return summary
 
 
 @task(name="train model")
@@ -134,7 +119,6 @@ def retrain(force_download: bool = False, power_url: str = POWER_URL, strict: bo
         integrity_task()
 
         trained: list[dict] = []
-        pca = pca_task()
         if features_task():
             for name, module in TRAINERS.items():
                 result = train_task(name, module)
@@ -153,13 +137,7 @@ def retrain(force_download: bool = False, power_url: str = POWER_URL, strict: bo
             f"✅ SolarSense retrain OK in {minutes:.1f} min\n"
             f"data: {cities} cities, {quality['rows_out']:,} clean rows "
             f"({quality['date_min']} to {quality['date_max']})\n"
-            + (
-                f"pca: {pca['pca_features']} features -> {pca['pca_components']} components "
-                f"({pca['pca_explained_variance']:.0%} of variance)\n"
-                if pca
-                else ""
-            )
-            + f"{format_metrics(metrics)}\n"
+            f"{format_metrics(metrics)}\n"
             f"promoted: {promoted or 'none'}"
             + (f"\nskipped (not merged yet): {skipped}" if skipped else "")
         )

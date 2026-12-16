@@ -52,28 +52,12 @@ def optional_import(module: str) -> ModuleType | None:
         raise
 
 
-# The scores worth reading in an alert; every metric is still in reports/latest_metrics.json.
-KEY_METRICS = {
-    "regression": ["val_rmse", "test_rmse", "skill_vs_persistence"],
-    "classifier": ["val_f1", "test_f1", "baseline_val_f1", "val_recall"],
-    "clustering": ["k", "silhouette"],
-    "recommender": ["holdout_profile_rmse", "random_profile_rmse", "skill_vs_random"],
-    "association": ["rules_found", "top_lift", "holdout_mean_confidence"],
-}
-
-
 def format_metrics(metrics: dict[str, dict]) -> str:
-    """{'regression': {'val_rmse': 0.41, ...}} -> 'regression: val_rmse=0.410'
-
-    Known models show only their KEY_METRICS (so the alert stays short);
-    any other model shows everything it reported.
-    """
+    """{'regression': {'val_rmse': 0.41}} -> 'regression: val_rmse=0.41'"""
     lines = []
     for name, values in metrics.items():
-        keys = [k for k in KEY_METRICS.get(name, []) if k in values] or list(values)
         parts = ", ".join(
-            f"{k}={values[k]:.3f}" if isinstance(values[k], float) else f"{k}={values[k]}"
-            for k in keys
+            f"{k}={v:.3f}" if isinstance(v, float) else f"{k}={v}" for k, v in values.items()
         )
         lines.append(f"{name}: {parts}")
     return "\n".join(lines) if lines else "(no models trained)"
