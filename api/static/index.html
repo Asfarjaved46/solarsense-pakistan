@@ -88,6 +88,9 @@
   .choice:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; background: #fffdf8; }
   .field .choice { display: flex; margin: 0; font-weight: 500; }
   .choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); flex: none; }
+  .choice strong { display: block; font-weight: 650; }
+  .choice-sub { display: block; color: var(--muted); font-size: 14.5px; }
+  .sample { display: inline-block; margin-top: 10px; font-size: 15px; font-weight: 600; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   details { border-top: 1px solid var(--line); padding-top: 12px; }
   summary { cursor: pointer; font-weight: 600; min-height: 32px; }
@@ -232,18 +235,10 @@
             <legend data-t="usage_legend">How much electricity do you use?</legend>
             <span class="hint" id="usageHint" data-t="units_hint">Look for “Units consumed” on your bill (LESCO, IESCO, K-Electric and others).</span>
             <div class="choices">
-              <label class="choice"><input type="radio" name="usage" value="one" checked><span data-t="usage_one">One typical bill</span></label>
-              <label class="choice"><input type="radio" name="usage" value="season"><span data-t="usage_season">A summer and a winter bill</span></label>
+              <label class="choice"><input type="radio" name="usage" value="season" checked><span><strong data-t="usage_season">Type my summer and winter bills</strong><span class="choice-sub" data-t="usage_season_sub">Quickest: two numbers from your bills</span></span></label>
+              <label class="choice"><input type="radio" name="usage" value="upload"><span><strong data-t="usage_upload">Upload my bills file (CSV)</strong><span class="choice-sub" data-t="usage_upload_sub">Most accurate: up to 24 months of bills</span></span></label>
             </div>
-            <div id="usageOne" style="margin-top:12px">
-              <label for="units" class="sr" data-t="units">Units per month</label>
-              <div class="with-unit">
-                <input id="units" type="number" min="1" max="20000" step="1" value="350" inputmode="numeric" aria-describedby="usageHint unitsErr">
-                <span class="unit-tag" data-t="units_month">units / month</span>
-              </div>
-              <span class="err" id="unitsErr" hidden></span>
-            </div>
-            <div id="usageSeason" style="margin-top:12px" hidden>
+            <div id="usageSeason" style="margin-top:12px">
               <span class="hint" data-t="season_hint">Summer bills are usually much higher because of fans and ACs. We'll use the average of the two.</span>
               <div class="row2">
                 <div>
@@ -257,12 +252,13 @@
               </div>
               <span class="err" id="seasonErr" hidden></span>
             </div>
-            <details style="margin-top:14px">
-              <summary data-t="csv_summary">Have many months in a spreadsheet? Upload a CSV instead</summary>
-              <label for="bills" data-t="csv_label">Bills file (CSV)</label>
-              <span class="hint" id="csvHint" data-t="csv_hint">One row per month, in a column named “units” or “kwh”. If you choose a file, we use it instead of the numbers above.</span>
-              <input id="bills" type="file" accept=".csv,text/csv" aria-describedby="csvHint">
-            </details>
+            <div id="usageUpload" style="margin-top:12px" hidden>
+              <label for="bills" data-t="csv_label">Your bills file (CSV)</label>
+              <span class="hint" id="csvHint" data-t="csv_hint">One row per month (up to 24), with the units in a column such as “Units consumed”. Numbers like 1,250 are fine. From Excel: File → Save As → CSV.</span>
+              <input id="bills" type="file" accept=".csv,text/csv" aria-describedby="csvHint billsErr">
+              <span class="err" id="billsErr" hidden></span>
+              <a class="sample" href="data:text/csv;charset=utf-8,Month%2CUnits%20consumed%0AJan%2C220%0AFeb%2C210%0AMar%2C260%0AApr%2C380%0AMay%2C520%0AJun%2C640%0AJul%2C610%0AAug%2C590%0ASep%2C480%0AOct%2C330%0ANov%2C240%0ADec%2C230%0A" download="sample-bills.csv" data-t="csv_sample">Download a sample file</a>
+            </div>
           </fieldset>
 
           <fieldset class="field full">
@@ -315,12 +311,13 @@
       roof_unit_label: "Roof area unit", sqft: "sq ft", m2: "m²",
       usage_legend: "How much electricity do you use?",
       units_hint: "Look for “Units consumed” on your bill (LESCO, IESCO, K-Electric and others).",
-      usage_one: "One typical bill", usage_season: "A summer and a winter bill",
-      units: "Units per month", units_month: "units / month", units_word: "units",
+      usage_season: "Type my summer and winter bills", usage_season_sub: "Quickest: two numbers from your bills",
+      usage_upload: "Upload my bills file (CSV)", usage_upload_sub: "Most accurate: up to 24 months of bills",
+      units_word: "units",
       season_hint: "Summer bills are usually much higher because of fans and ACs. We'll use the average of the two.",
       summer: "Summer bill", winter: "Winter bill",
-      csv_summary: "Have many months in a spreadsheet? Upload a CSV instead", csv_label: "Bills file (CSV)",
-      csv_hint: "One row per month, in a column named “units” or “kwh”. If you choose a file, we use it instead of the numbers above.",
+      csv_label: "Your bills file (CSV)", csv_sample: "Download a sample file",
+      csv_hint: "One row per month (up to 24), with the units in a column such as “Units consumed”. Numbers like 1,250 are fine. From Excel: File → Save As → CSV.",
       backup_legend: "How often does your power go out?",
       backup_no: "Rarely: I mainly want a lower bill", backup_yes: "Often: I need power during load-shedding",
       disclaimer: "Estimates from NASA POWER satellite data and SolarSense's models, not a quote. Confirm with a certified installer.",
@@ -362,7 +359,8 @@
       steps: ["Get quotes from 2 or 3 installers certified by the Alternative Energy Development Board (AEDB).", "Show them this result and compare quotes for the same number of panels and a matching inverter.", "Before you buy, ask your electricity company (DISCO) about its current rules for connecting solar to the grid."],
       e_kw: "Enter your system size in kW, for example 5.",
       e_roof: "Enter your free roof space, for example 400.",
-      e_units: "Enter the units from your bill, for example 350.",
+      e_file: "Choose your bills file first.",
+      e_file_type: "That file isn't a CSV. Open it in Excel and use File → Save As → CSV, then choose the new file.",
       e_season: "Enter the units from both a summer and a winter bill.",
       e_net: "Can't reach SolarSense. Check your internet connection and try again.",
       e_server: "SolarSense couldn't use that: {d}",
@@ -387,12 +385,13 @@
       roof_unit_label: "چھت کے رقبے کی اکائی", sqft: "مربع فٹ", m2: "مربع میٹر",
       usage_legend: "آپ کتنی بجلی استعمال کرتے ہیں؟",
       units_hint: "اپنے بل پر \"استعمال شدہ یونٹ\" دیکھیں (لیسکو، آئیسکو، کے الیکٹرک وغیرہ)۔",
-      usage_one: "ایک عام مہینے کا بل", usage_season: "گرمیوں اور سردیوں کا ایک ایک بل",
-      units: "ماہانہ یونٹ", units_month: "یونٹ / ماہانہ", units_word: "یونٹ",
+      usage_season: "گرمیوں اور سردیوں کے بل کے یونٹ لکھیں", usage_season_sub: "سب سے جلدی: بلوں سے صرف دو نمبر",
+      usage_upload: "بلوں کی فائل اپلوڈ کریں (CSV)", usage_upload_sub: "سب سے درست: 24 مہینوں تک کے بل",
+      units_word: "یونٹ",
       season_hint: "گرمیوں میں پنکھوں اور اے سی کی وجہ سے بل عموماً کافی زیادہ ہوتا ہے۔ ہم دونوں کی اوسط لیں گے۔",
       summer: "گرمیوں کا بل", winter: "سردیوں کا بل",
-      csv_summary: "کئی مہینوں کا ریکارڈ اسپریڈشیٹ میں ہے؟ اس کی بجائے CSV فائل اپلوڈ کریں", csv_label: "بلوں کی فائل (CSV)",
-      csv_hint: "ہر مہینے کی ایک قطار، \"units\" یا \"kwh\" نام کے کالم میں۔ فائل چنیں گے تو اوپر والے نمبروں کی بجائے فائل استعمال ہو گی۔",
+      csv_label: "آپ کے بلوں کی فائل (CSV)", csv_sample: "نمونے کی فائل ڈاؤن لوڈ کریں",
+      csv_hint: "ہر مہینے کی ایک قطار (زیادہ سے زیادہ 24)، اور یونٹ کسی کالم میں جیسے \"Units consumed\"۔ 1,250 جیسے نمبر ٹھیک ہیں۔ ایکسل سے: File ← Save As ← CSV۔",
       backup_legend: "آپ کے ہاں بجلی کتنی بار جاتی ہے؟",
       backup_no: "کم ہی: مجھے بس بل کم کرنا ہے", backup_yes: "اکثر: مجھے لوڈشیڈنگ میں بھی بجلی چاہیے",
       disclaimer: "یہ ناسا پاور سیٹلائٹ ڈیٹا اور سولرسینس ماڈلز کے اندازے ہیں، قیمت کی پیشکش نہیں۔ کسی مستند انسٹالر سے تصدیق کریں۔",
@@ -434,7 +433,8 @@
       steps: ["آلٹرنیٹو انرجی ڈیولپمنٹ بورڈ (AEDB) سے تصدیق شدہ 2 یا 3 انسٹالرز سے قیمت لیں۔", "انہیں یہ نتیجہ دکھائیں اور اتنے ہی پینلز اور مناسب انورٹر کی قیمتوں کا موازنہ کریں۔", "خریدنے سے پہلے اپنی بجلی کمپنی (ڈسکو) سے سولر کو گرڈ سے جوڑنے کے موجودہ قواعد پوچھیں۔"],
       e_kw: "اپنے سسٹم کا سائز کلوواٹ میں لکھیں، مثلاً 5۔",
       e_roof: "چھت کی خالی جگہ لکھیں، مثلاً 400۔",
-      e_units: "اپنے بل سے یونٹ لکھیں، مثلاً 350۔",
+      e_file: "پہلے اپنے بلوں کی فائل چنیں۔",
+      e_file_type: "یہ فائل CSV نہیں ہے۔ اسے ایکسل میں کھولیں، File ← Save As ← CSV سے محفوظ کریں، پھر نئی فائل چنیں۔",
       e_season: "گرمیوں اور سردیوں، دونوں بلوں کے یونٹ لکھیں۔",
       e_net: "سولرسینس سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔",
       e_server: "سولرسینس یہ معلومات استعمال نہیں کر سکا: {d}",
@@ -505,7 +505,7 @@
   }
   async function api(path, options = {}) {
     let res;
-    try { res = await fetch(path, options); } catch { throw new ApiError(t("e_net")); }
+    try { res = await fetch(path, options); } catch { throw Object.assign(new ApiError(t("e_net")), { network: true }); }
     const body = await res.json().catch(() => null);
     if (!res.ok) { const m = serverMessage(body); throw new ApiError(m ? t("e_server", { d: m }) : t("e_generic")); }
     return body;
@@ -651,28 +651,27 @@
   // ---------------------------------------------------------------- I'm planning to get solar
   const usageMode = () => document.querySelector('input[name="usage"]:checked').value;
   document.querySelectorAll('input[name="usage"]').forEach((r) => r.addEventListener("change", () => {
-    $("usageOne").hidden = usageMode() !== "one";
     $("usageSeason").hidden = usageMode() !== "season";
+    $("usageUpload").hidden = usageMode() !== "upload";
   }));
 
   $("planForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const city = $("planCity").value;
-    const file = $("bills").files[0] || null;
+    const mode = usageMode();
+    const file = mode === "upload" ? $("bills").files[0] || null : null;
     const roofVal = positive($("roof"));
     let ok = fieldError($("roof"), $("roofErr"), roofVal ? "" : t("e_roof"));
-    let monthly = null, basis = "one";
-    fieldError($("units"), $("unitsErr"), "");
+    let monthly = null;
     fieldError([$("summer"), $("winter")], $("seasonErr"), "");
-    if (!file) {
-      if (usageMode() === "one") {
-        monthly = positive($("units"));
-        ok = fieldError($("units"), $("unitsErr"), monthly ? "" : t("e_units")) && ok;
-      } else {
-        const s = positive($("summer")), w = positive($("winter"));
-        monthly = s && w ? (s + w) / 2 : null; basis = "season";
-        ok = fieldError([$("summer"), $("winter")], $("seasonErr"), monthly ? "" : t("e_season")) && ok;
-      }
+    fieldError($("bills"), $("billsErr"), "");
+    if (mode === "season") {
+      const s = positive($("summer")), w = positive($("winter"));
+      monthly = s && w ? (s + w) / 2 : null;
+      ok = fieldError([$("summer"), $("winter")], $("seasonErr"), monthly ? "" : t("e_season")) && ok;
+    } else {
+      const msg = !file ? t("e_file") : /\.csv$/i.test(file.name) || file.type === "text/csv" ? "" : t("e_file_type");
+      ok = fieldError($("bills"), $("billsErr"), msg) && ok;
     }
     if (!ok) { document.querySelector('#planForm [aria-invalid="true"]')?.focus(); return; }
 
@@ -681,22 +680,27 @@
     try {
       const data = await busy($("planGo"), $("planStatus"), async () => {
         let size;
-        if (file) {
+        if (mode === "upload") {
           const fd = new FormData();
           fd.append("file", file); fd.append("city", city);
           fd.append("roof_m2", String(roof_m2)); fd.append("needs_backup", String(needs_backup));
-          size = await api("/size-system/upload", { method: "POST", body: fd });
-          basis = "bills";
+          try {
+            size = await api("/size-system/upload", { method: "POST", body: fd });
+          } catch (e) {
+            // a problem with the file belongs next to the file field
+            if (e instanceof ApiError && !e.network) { fieldError($("bills"), $("billsErr"), e.message); $("bills").focus(); throw Object.assign(e, { shown: true }); }
+            throw e;
+          }
         } else {
           size = await postJSON("/size-system", { city, monthly_kwh: Math.round(monthly * 10) / 10, roof_m2, needs_backup });
         }
         const zone = await getZone(city);
-        return { city, size, zone, basis, monthly: size.monthly_kwh_used ?? monthly, roof_sqft: roof_m2 * SQFT_PER_M2, needs_backup };
+        return { city, size, zone, basis: mode === "upload" ? "bills" : "season", monthly: size.monthly_kwh_used ?? monthly, roof_sqft: roof_m2 * SQFT_PER_M2, needs_backup };
       });
       last.plan = data;
       renderPlan(data, true);
     } catch (e) {
-      $("planOut").innerHTML = errorBox(e.message || t("e_generic"));
+      $("planOut").innerHTML = e.shown ? "" : errorBox(e.message || t("e_generic"));
     }
   });
 
