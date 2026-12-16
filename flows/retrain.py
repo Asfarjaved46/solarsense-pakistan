@@ -29,7 +29,7 @@ from prefect import flow, get_run_logger, task
 
 from solarsense.config import CLEAN_FILE, DATA_DIR, POWER_URL, RAW_DIR, REPORTS_DIR
 from solarsense.ingest import ingest_all
-from solarsense.notify import format_metrics, notify, optional_import
+from solarsense.notify import format_metrics, optional_import, send_alert
 from solarsense.quality import run_integrity
 from solarsense.validate import DataValidationError, load_raw, validate_dir
 
@@ -110,6 +110,15 @@ def save_if_better_task(trained: list[dict]) -> dict[str, bool]:
     }
 
 
+def alert(message: str) -> None:
+    """Send the Discord alert and always say in the run log whether it arrived."""
+    delivered, reason = send_alert(message)
+    if delivered:
+        print(f"Discord alert sent: {reason}")
+    else:
+        print(f"Discord alert NOT sent: {reason}")
+
+
 @flow(name="solarsense-retrain", log_prints=True)
 def retrain(force_download: bool = False, power_url: str = POWER_URL, strict: bool = False):
     start = time.monotonic()
@@ -141,11 +150,11 @@ def retrain(force_download: bool = False, power_url: str = POWER_URL, strict: bo
             f"promoted: {promoted or 'none'}"
             + (f"\nskipped (not merged yet): {skipped}" if skipped else "")
         )
-        notify(message)
+        alert(message)
         return {"metrics": metrics, "promoted": promoted, "skipped": skipped}
     except Exception as exc:
         minutes = (time.monotonic() - start) / 60
-        notify(f"❌ SolarSense retrain FAILED after {minutes:.1f} min\n{type(exc).__name__}: {exc}")
+        alert(f"❌ SolarSense retrain FAILED after {minutes:.1f} min\n{type(exc).__name__}: {exc}")
         raise
 
 
