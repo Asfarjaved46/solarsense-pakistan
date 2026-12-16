@@ -2,7 +2,7 @@
 
 Machine-learning system that forecasts rooftop solar generation across Pakistan
 using NASA's satellite-based solar and weather data (NASA POWER).
-CS351 Artificial Intelligence semester project, GIK Institute.
+CS351 Artificial Intelligence semester project, Group 9, GIK Institute.
 Domain: **Earth & Environmental Intelligence**.
 
 Pakistan's rooftop solar boom means millions of households need to know how
@@ -16,7 +16,7 @@ and shipped through GitHub Actions and Docker.
 
 See [docs/methodology.md](docs/methodology.md) for the full pipeline diagram.
 
-## Team
+## Team (Group 9)
 
 | Member | Name | Registration no. | Role |
 |---|---|---|---|
