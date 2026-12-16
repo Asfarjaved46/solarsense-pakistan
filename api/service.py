@@ -7,8 +7,10 @@ plus C's zones and sizing.
 
 from __future__ import annotations
 
+import csv
 import io
 import os
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -39,7 +41,19 @@ WEATHER_FIELDS = {
 assert sorted(WEATHER_FIELDS.values()) == sorted(POWER_PARAMETERS)
 
 BILL_COLUMNS = ("kwh", "units", "monthly_kwh", "consumption")
+# Words that mark a bill-usage column even inside a longer header, such as
+# "Units Consumed" (LESCO, K-Electric) or "Units (kWh)". Checked after exact names.
+BILL_WORDS = ("units", "unit", "kwh", "consumption", "consumed")
+# Money columns on a bill: never read as kWh, even if they are the only numbers.
+MONEY_WORDS = ("amount", "rs", "pkr", "rupees", "price", "cost", "payable", "tax")
 MAX_BILLS = 24
+# One bill value: plain digits or digits with thousands commas ("1,250"),
+# an optional decimal part, an optional unit ("kWh", "units"). Sign kept so a
+# negative value gets its own error instead of "could not read".
+_BILL_VALUE = re.compile(
+    r"(?P<num>[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(?:kwh|units?)?",
+    re.IGNORECASE,
+)
 
 _cities = pd.read_csv(CITIES_CSV)
 CITIES: dict[str, dict] = {row["city"].lower(): row for row in _cities.to_dict("records")}
@@ -127,28 +141,88 @@ def all_zones(zone_model) -> list[dict]:
     return [get_zone(city, model=zone_model) for city in cities]
 
 
+def parse_bill_value(text: str) -> float | None:
+    """'1,250' -> 1250.0, '180 kWh' -> 180.0, '' -> None. Raises ValueError if unreadable."""
+    text = str(text).strip()
+    if not text:
+        return None
+    match = _BILL_VALUE.fullmatch(text)
+    if match is None:
+        raise ValueError(text)
+    return float(match.group("num").replace(",", ""))
+
+
+def _normalise_header(name: str) -> str:
+    """'\ufeffUnits (kWh)' -> 'units kwh'"""
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", str(name).lower()).split())
+
+
+def _bill_column(table: pd.DataFrame) -> str:
+    headers = {_normalise_header(c): c for c in table.columns}
+    for name in BILL_COLUMNS:  # exact names first
+        if name in headers:
+            return headers[name]
+    for header, original in headers.items():  # then headers containing a bill word
+        if set(header.split()) & set(BILL_WORDS):
+            return original
+    numeric = []  # last resort: the only column that is entirely numbers
+    for column in table.columns:
+        if set(_normalise_header(column).split()) & set(MONEY_WORDS):
+            continue
+        cells = [c for c in table[column] if str(c).strip()]
+        try:
+            if cells and all(parse_bill_value(c) is not None for c in cells):
+                numeric.append(column)
+        except ValueError:
+            continue
+    if len(numeric) == 1:
+        return numeric[0]
+    raise ValueError(
+        f"add a column named one of {list(BILL_COLUMNS)} "
+        f"(found columns: {[str(c).strip() for c in table.columns]})"
+    )
+
+
 def read_bills(content: bytes) -> list[float]:
     """Monthly electricity use from an uploaded CSV of bills.
 
-    Accepts a column named kwh / units / monthly_kwh / consumption, or a file
-    with a single numeric column. 1-24 rows, every value positive.
+    Accepts a column named kwh / units / monthly_kwh / consumption, a header that
+    contains one of those words ("Units Consumed", "Units (kWh)"), or a file with
+    a single numeric column. Handles Excel's byte-order mark, ";" separators,
+    thousands commas ("1,250") and units written after the number ("180 kWh").
+    Blank cells are skipped; any other value that is not a number fails with the
+    row it is on, so a month is never dropped silently. 1-24 bills, all positive.
     """
     if not content.strip():
         raise ValueError("the uploaded file is empty")
     try:
-        table = pd.read_csv(io.BytesIO(content))
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = content.decode("latin-1")
+    try:
+        delimiter = csv.Sniffer().sniff(text[:2048], delimiters=",;\t").delimiter
+    except csv.Error:
+        delimiter = ","
+    try:
+        table = pd.read_csv(io.StringIO(text), sep=delimiter, dtype=str, keep_default_na=False)
     except Exception as exc:  # pandas raises several parser error types
         raise ValueError(f"could not read the file as CSV: {exc}") from None
-    columns = {c.strip().lower(): c for c in table.columns}
-    column = next((columns[c] for c in BILL_COLUMNS if c in columns), None)
-    if column is None:
-        numeric = table.select_dtypes("number").columns
-        if len(numeric) != 1:
-            raise ValueError(f"add a column named one of {list(BILL_COLUMNS)}")
-        column = numeric[0]
-    values = pd.to_numeric(table[column], errors="coerce").dropna()
+
+    column = _bill_column(table)
+    values, unreadable = [], []
+    for row_number, cell in enumerate(table[column], start=2):  # row 1 is the header
+        try:
+            value = parse_bill_value(cell)
+        except ValueError:
+            unreadable.append(f"row {row_number}: '{str(cell).strip()}'")
+            continue
+        if value is not None:
+            values.append(value)
+    if unreadable:
+        shown = ", ".join(unreadable[:3]) + (" ..." if len(unreadable) > 3 else "")
+        raise ValueError(f"these bills are not numbers of kWh: {shown}")
     if not 1 <= len(values) <= MAX_BILLS:
         raise ValueError(f"expected 1-{MAX_BILLS} monthly bills, found {len(values)}")
-    if (values <= 0).any():
+    if any(v <= 0 for v in values):
         raise ValueError("every monthly bill must be a positive number of kWh")
-    return [float(v) for v in values]
+    return values
